@@ -28,6 +28,8 @@ export function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
   const next = params.get('next') || ''
+  // Reached from a "Partner Login" link (footer, For Universities page).
+  const forPartner = next === '/partner' || next.startsWith('/partner/')
 
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
@@ -66,9 +68,13 @@ export function LoginForm() {
 
   return (
     <div className="animate-fade-up">
-      <h1 className="font-display text-[28px] font-extrabold tracking-tight">Welcome back</h1>
+      <h1 className="font-display text-[28px] font-extrabold tracking-tight">
+        {forPartner ? 'Partner login' : 'Welcome back'}
+      </h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        Sign in to continue your learning journey.
+        {forPartner
+          ? 'Sign in to your partner portal to manage your programmes.'
+          : 'Sign in to continue your learning journey.'}
       </p>
 
       <form onSubmit={onSubmit} className="mt-7 space-y-4">
@@ -127,15 +133,32 @@ export function LoginForm() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
-        New to Shiksha Sarthi?{' '}
-        <Link
-          href={next ? `/signup?next=${encodeURIComponent(next)}` : '/signup'}
-          className="font-bold text-primary-600 hover:underline"
-        >
-          Create an account
-        </Link>
-      </p>
+      {forPartner ? (
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          Not a partner yet?{' '}
+          <Link href="/for-universities#become-partner" className="font-bold text-primary-600 hover:underline">
+            Apply to become a partner
+          </Link>
+        </p>
+      ) : (
+        <>
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            New to Shiksha Sarthi?{' '}
+            <Link
+              href={next ? `/signup?next=${encodeURIComponent(next)}` : '/signup'}
+              className="font-bold text-primary-600 hover:underline"
+            >
+              Create an account
+            </Link>
+          </p>
+          <p className="mt-1.5 text-center text-[13px] text-muted-foreground">
+            University or institution?{' '}
+            <Link href="/for-universities#become-partner" className="font-bold text-primary-600 hover:underline">
+              Become a partner
+            </Link>
+          </p>
+        </>
+      )}
 
       {/* Seeded demo logins — development only, see SHOW_DEMO_ACCOUNTS. */}
       {SHOW_DEMO_ACCOUNTS && (

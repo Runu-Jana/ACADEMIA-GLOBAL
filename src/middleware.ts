@@ -49,8 +49,12 @@ export async function middleware(req: NextRequest) {
 
   if (misplaced) {
     const url = req.nextUrl.clone()
-    url.pathname = homeFor(session.role)
-    url.search = ''
+    // A student opening the partner portal almost always signed up through the
+    // student form by mistake. Explain that on the partner page rather than
+    // silently dropping them on a "you haven't enrolled" student dashboard.
+    const studentAtPortal = needsPartner && session.role === 'STUDENT'
+    url.pathname = studentAtPortal ? '/for-universities' : homeFor(session.role)
+    url.search = studentAtPortal ? '?from=portal' : ''
     return NextResponse.redirect(url)
   }
 

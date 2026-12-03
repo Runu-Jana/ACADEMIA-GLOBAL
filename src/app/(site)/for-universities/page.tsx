@@ -36,10 +36,19 @@ const STEPS = [
   { n: 3, title: 'List & go live', body: 'Add programmes yourself; each goes live once reviewed.' },
 ]
 
-export default async function ForUniversitiesPage() {
+export default async function ForUniversitiesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string }>
+}) {
   const user = await getCurrentUser()
   // A signed-in partner belongs in their portal, not on the sales page.
   if (user?.role === 'PARTNER') redirect('/partner')
+  const { from } = await searchParams
+  // Signed in with a student login. The partner application refuses an email
+  // that already has an account, so say up front that a different one is needed.
+  const studentNotice = user?.role === 'STUDENT'
+  const fromPortal = studentNotice && from === 'portal'
 
   return (
     <div className="relative">
@@ -80,7 +89,32 @@ export default async function ForUniversitiesPage() {
 
           {/* ------------------------------------------------------------ form */}
           <Reveal delay={120}>
-            <div className="card-base holo-ring bg-card/95 p-5 text-foreground shadow-2xl backdrop-blur-sm sm:p-6">
+            <div
+              id="become-partner"
+              className="card-base holo-ring scroll-mt-24 bg-card/95 p-5 text-foreground shadow-2xl backdrop-blur-sm sm:p-6"
+            >
+              {studentNotice && (
+                <div
+                  role="status"
+                  className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px] text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+                >
+                  <p className="font-bold">
+                    {fromPortal
+                      ? 'This is a student account, not a partner account'
+                      : 'You’re signed in with a student account'}
+                  </p>
+                  {/* div, not p: a <form> inside a <p> is invalid HTML. */}
+                  <div className="mt-1">
+                    {user!.email} can’t open the Partner Portal. Apply below using a different
+                    email (ideally your institution’s) to get a partner login.{' '}
+                    <form action="/api/auth/logout" method="post" className="inline">
+                      <button type="submit" className="font-bold underline">
+                        Sign out
+                      </button>
+                    </form>
+                  </div>
+                </div>
+              )}
               <div className="mb-4">
                 <h2 className="flex items-center gap-2 font-display text-xl font-extrabold tracking-tight">
                   <Sparkles className="h-5 w-5 text-primary-500" />
@@ -121,7 +155,7 @@ export default async function ForUniversitiesPage() {
           <BadgeCheck className="h-7 w-7 text-primary-500" />
           <p className="max-w-xl text-pretty text-[13.5px] text-muted-foreground">
             Already partnered with us?{' '}
-            <a href="/login" className="font-bold text-primary-600 hover:underline">
+            <a href="/login?next=/partner" className="font-bold text-primary-600 hover:underline">
               Sign in to your partner portal
             </a>{' '}
             to manage your programmes.

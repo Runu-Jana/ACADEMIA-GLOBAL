@@ -180,6 +180,15 @@ export function SignupForm() {
           Sign in
         </Link>
       </p>
+
+      {/* This form only creates student accounts; universities must use the
+          partner application or they end up with a login the portal refuses. */}
+      <p className="mt-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
+        Signing up a university or institution?{' '}
+        <Link href="/for-universities#become-partner" className="font-bold text-primary-600 hover:underline">
+          Apply as a partner instead
+        </Link>
+      </p>
     </div>
   )
 }

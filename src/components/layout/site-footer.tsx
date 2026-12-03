@@ -36,8 +36,11 @@ const columns = [
     titleKey: 'forUniversities',
     links: [
       { key: 'partner', href: '/for-universities' },
-      { key: 'listProgrammes', href: '/for-universities' },
-      { key: 'partnerLogin', href: '/login' },
+      { key: 'listProgrammes', href: '/for-universities#become-partner' },
+      // next=/partner marks this as the partner sign-in: the login page then
+      // says so, and its "Create an account" goes to the partner application
+      // instead of the student sign-up.
+      { key: 'partnerLogin', href: '/login?next=/partner' },
       { key: 'marketing', href: '/contact' },
       { key: 'resources', href: '/blog' },
     ],

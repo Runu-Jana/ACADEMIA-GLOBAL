@@ -95,6 +95,8 @@ export function homeForRole(role: string): string {
 export async function requirePartner(returnTo = '/partner') {
   const user = await getCurrentUser()
   if (!user) redirect(`/login?next=${encodeURIComponent(returnTo)}`)
+  // Same reasoning as middleware.ts: a student here needs the partner sign-up.
+  if (user.role === 'STUDENT') redirect('/for-universities?from=portal')
   if (user.role !== 'PARTNER') redirect(homeForRole(user.role))
   return user
 }
