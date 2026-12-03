@@ -145,17 +145,22 @@ export function ProductCard({
           </p>
         )}
 
-        <div className="mt-auto flex gap-2 pt-4">
+        {/* flex-wrap + a min width: in the 2-column phone grid the card is too
+            narrow for both nowrap buttons side by side, so they stack full-width
+            instead of the Add button spilling past the card's edge. flex-auto
+            (not flex-1) matters: with a 0 basis both buttons "fit" on one line
+            and then overflow, so the row never wraps. */}
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
           <Link
             href={`/shop/${product.slug}`}
-            className={buttonVariants({ variant: 'outline', size: 'sm', className: 'flex-1' })}
+            className={buttonVariants({ variant: 'outline', size: 'sm', className: 'min-w-[6.5rem] flex-auto' })}
           >
             {t('card.details')}
           </Link>
           <Button
             variant={inCart ? 'secondary' : 'primary'}
             size="sm"
-            className="flex-1"
+            className="min-w-[6.5rem] flex-auto"
             disabled={stock === 'OUT'}
             onClick={() =>
               add({
