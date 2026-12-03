@@ -36,9 +36,63 @@ import { Badge } from '@/components/ui/badge'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { cn, initials } from '@/lib/utils'
 import { useMountTransition } from '@/lib/use-mount-transition'
+import type { AdminNotification } from '@/lib/admin-notifications'
 
 export type AdminShellUser = { name: string; email: string }
-export type AdminNotification = { title: string; body: string; href: string }
+export type { AdminNotification }
+
+/** How often the bell re-checks while the panel tab is visible. */
+const POLL_MS = 60_000
+/** Per-browser "seen up to" mark; items newer than it count as unread. */
+const SEEN_KEY = 'admin-notifications-seen-at'
+
+const NOTIF_ICON: Record<AdminNotification['type'], React.ElementType> = {
+  CALLBACK: PhoneCall,
+  ENQUIRY: Inbox,
+  APPLICATION: FileCheck2,
+  PARTNER: Building2,
+  PROGRAMME_REVIEW: BadgeCheck,
+  ENROLMENT: ClipboardCheck,
+  SHOP_ORDER: PackageCheck,
+}
+
+const NOTIF_TONE: Record<AdminNotification['type'], string> = {
+  CALLBACK: 'bg-amber-500/15 text-amber-600 dark:text-amber-300',
+  ENQUIRY: 'bg-sky-500/15 text-sky-600 dark:text-sky-300',
+  APPLICATION: 'bg-primary-500/15 text-primary-600 dark:text-primary-300',
+  PARTNER: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',
+  PROGRAMME_REVIEW: 'bg-violet-500/15 text-violet-600 dark:text-violet-300',
+  ENROLMENT: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300',
+  SHOP_ORDER: 'bg-orange-500/15 text-orange-600 dark:text-orange-300',
+}
+
+function readSeen(): string {
+  try {
+    return localStorage.getItem(SEEN_KEY) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+function writeSeen(at: string) {
+  try {
+    localStorage.setItem(SEEN_KEY, at)
+  } catch {
+    /* private mode / blocked storage: unread state just won't persist */
+  }
+}
+
+function timeAgo(iso: string, now: number): string {
+  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000))
+  if (s < 60) return 'just now'
+  const m = Math.round(s / 60)
+  if (m < 60) return `${m}m ago`
+  const h = Math.round(m / 60)
+  if (h < 24) return `${h}h ago`
+  const d = Math.round(h / 24)
+  if (d < 30) return `${d}d ago`
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+}
 
 /**
  * Nav is declared as data (not JSX) so the same list drives the desktop rail,
@@ -80,7 +134,7 @@ function isActive(pathname: string, href: string, exact?: boolean) {
 
 export function AdminShell({
   user,
-  notifications = [],
+  notifications: initialNotifications = [],
   children,
 }: {
   user: AdminShellUser
@@ -95,11 +149,75 @@ export function AdminShell({
   const bellPanelRef = React.useRef<HTMLDivElement>(null)
   const bellWrapRef = React.useRef<HTMLDivElement>(null)
 
-  // Any navigation closes the drawer and the notifications panel.
+  // ------------------------------------------------------- live notifications
+  // The layout that seeds these renders once per full load, not per client
+  // navigation, so on its own the bell went stale. Re-fetch on navigation, on
+  // opening the bell, when the tab regains focus, and every minute.
+  const [notifications, setNotifications] = React.useState(initialNotifications)
+  const [seenAt, setSeenAt] = React.useState('')
+  const [now, setNow] = React.useState(() => Date.now())
+  const [refreshing, setRefreshing] = React.useState(false)
+
+  React.useEffect(() => setSeenAt(readSeen()), [])
+
+  const refresh = React.useCallback(async () => {
+    setRefreshing(true)
+    try {
+      const res = await fetch('/api/admin/notifications', { cache: 'no-store' })
+      if (!res.ok) return
+      const data = (await res.json()) as { notifications?: AdminNotification[] }
+      if (Array.isArray(data.notifications)) setNotifications(data.notifications)
+    } catch {
+      /* offline or server hiccup: keep the last list */
+    } finally {
+      setNow(Date.now())
+      setRefreshing(false)
+    }
+  }, [])
+
+  React.useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState === 'visible') void refresh()
+    }
+    const id = window.setInterval(tick, POLL_MS)
+    window.addEventListener('focus', tick)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('focus', tick)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [refresh])
+
+  const unread = notifications.filter((n) => !seenAt || n.at > seenAt)
+  const markAllRead = React.useCallback(() => {
+    const newest = notifications[0]?.at
+    if (!newest) return
+    writeSeen(newest)
+    setSeenAt(newest)
+  }, [notifications])
+
+  // Any navigation closes the drawer and the notifications panel, and picks up
+  // whatever changed (e.g. the lead you just contacted drops off the list).
+  // Closing the panel — by the bell, Escape, an outside click, scrolling or
+  // following a link — counts everything that was in it as seen.
+  const wasOpen = React.useRef(false)
+  React.useEffect(() => {
+    if (wasOpen.current && !bell) markAllRead()
+    wasOpen.current = bell
+  }, [bell, markAllRead])
+
+  const firstPath = React.useRef(true)
   React.useEffect(() => {
     setDrawer(false)
     setBell(false)
-  }, [pathname])
+    // The first render already has fresh data from the server.
+    if (firstPath.current) {
+      firstPath.current = false
+      return
+    }
+    void refresh()
+  }, [pathname, refresh])
 
   // Scrolling the page (or pressing Escape) dismisses the notifications panel —
   // but keep it open while scrolling inside its own list.
@@ -231,15 +349,20 @@ export function AdminShell({
             <div className="relative" ref={bellWrapRef}>
               <button
                 type="button"
-                onClick={() => setBell((v) => !v)}
+                onClick={() => {
+                  if (!bell) void refresh()
+                  setBell(!bell)
+                }}
                 aria-expanded={bell}
                 aria-haspopup="dialog"
-                aria-label={`Notifications${notifications.length ? ` (${notifications.length} waiting)` : ''}`}
+                aria-label={`Notifications${unread.length ? ` (${unread.length} new)` : ''}`}
                 className="relative grid h-9 w-9 place-items-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-primary-300 hover:text-primary-600"
               >
                 <Bell className="h-4 w-4" />
-                {notifications.length > 0 && (
-                  <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-orange ring-2 ring-background" />
+                {unread.length > 0 && (
+                  <span className="absolute -right-1.5 -top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-accent-orange px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-background">
+                    {unread.length > 9 ? '9+' : unread.length}
+                  </span>
                 )}
               </button>
 
@@ -249,28 +372,78 @@ export function AdminShell({
                     ref={bellPanelRef}
                     role="dialog"
                     aria-label="Notifications"
-                    className="absolute right-0 top-[calc(100%+8px)] z-20 w-[min(20rem,calc(100vw-2rem))] animate-scale-in origin-top-right overflow-hidden rounded-2xl border border-border bg-card shadow-lift"
+                    className="absolute right-0 top-[calc(100%+8px)] z-20 w-[min(24rem,calc(100vw-2rem))] animate-scale-in origin-top-right overflow-hidden rounded-2xl border border-border bg-card shadow-lift"
                   >
-                    <div className="flex items-center justify-between border-b border-border bg-muted/50 px-4 py-3">
-                      <p className="text-sm font-bold">Leads to work</p>
-                      {notifications.length > 0 && (
-                        <Badge tone="warning" className="shrink-0">{notifications.length}</Badge>
-                      )}
+                    <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/50 px-4 py-3">
+                      <p className="flex items-center gap-2 text-sm font-bold">
+                        Notifications
+                        {unread.length > 0 && (
+                          <Badge tone="warning" className="shrink-0">{unread.length} new</Badge>
+                        )}
+                      </p>
+                      <div className="flex items-center gap-1">
+                        {unread.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={markAllRead}
+                            className="rounded-md px-2 py-1 text-[12px] font-semibold text-primary-600 transition-colors hover:bg-primary-500/10"
+                          >
+                            Mark all read
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => void refresh()}
+                          aria-label="Refresh notifications"
+                          title="Refresh"
+                          className="grid h-7 w-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                          <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin')} />
+                        </button>
+                      </div>
                     </div>
                     {notifications.length ? (
-                      <ul className="max-h-80 divide-y divide-border overflow-y-auto">
-                        {notifications.map((n, i) => (
-                          <li key={i}>
-                            <Link href={n.href} className="block px-4 py-3 transition-colors hover:bg-muted/60">
-                              <p className="text-[13px] font-bold">{n.title}</p>
-                              <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
-                            </Link>
-                          </li>
-                        ))}
+                      <ul className="scrollbar-slim max-h-[26rem] divide-y divide-border overflow-y-auto">
+                        {notifications.map((n) => {
+                          const Icon = NOTIF_ICON[n.type] ?? Bell
+                          const isNew = !seenAt || n.at > seenAt
+                          return (
+                            <li key={n.id}>
+                              <Link
+                                href={n.href}
+                                className={cn(
+                                  'flex gap-3 px-4 py-3 transition-colors hover:bg-muted/60',
+                                  isNew && 'bg-primary-500/[0.05]',
+                                )}
+                              >
+                                <span
+                                  className={cn(
+                                    'mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg',
+                                    NOTIF_TONE[n.type],
+                                  )}
+                                >
+                                  <Icon className="h-4 w-4" />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="flex items-start justify-between gap-2">
+                                    <span className="text-[13px] font-bold leading-snug">{n.title}</span>
+                                    {isNew && (
+                                      <span aria-label="new" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent-orange" />
+                                    )}
+                                  </span>
+                                  <span className="mt-0.5 block truncate text-xs text-muted-foreground">{n.body}</span>
+                                  <span className="mt-1 block text-[11px] font-medium text-muted-foreground/80">
+                                    {timeAgo(n.at, now)}
+                                  </span>
+                                </span>
+                              </Link>
+                            </li>
+                          )
+                        })}
                       </ul>
                     ) : (
-                      <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                        No leads waiting right now.
+                      <p className="px-4 py-8 text-center text-sm text-muted-foreground">
+                        You’re all caught up — nothing needs attention.
                       </p>
                     )}
                   </div>

@@ -153,14 +153,16 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* ----------------------------------------------- money & queues */}
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      {/* Four tiles → four columns (was 5, which left an empty slot on wide screens). */}
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {opsTiles.map((t) => (
-          <Link key={t.label} href={t.href} className="card-base holo-ring holo-ring-hover h-full p-4 transition-transform duration-300 hover:-translate-y-0.5">
+          <Link key={t.label} href={t.href} className="card-base holo-ring holo-ring-hover flex h-full flex-col p-4 transition-transform duration-300 hover:-translate-y-0.5">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t.label}</p>
+              <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t.label}</p>
               <t.icon className={`h-4 w-4 shrink-0 ${t.tone}`} />
             </div>
-            <p className="mt-2 truncate text-xl font-extrabold tracking-tight">{t.value}</p>
+            {/* mt-auto keeps values level across tiles whose labels wrap. */}
+            <p className="mt-auto truncate pt-2 text-xl font-extrabold tracking-tight">{t.value}</p>
             <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{t.sub}</p>
           </Link>
         ))}

@@ -117,9 +117,11 @@ export function StatTile({
   }
 
   const inner = (
-    <div className="card-base holo-ring-hover holo-ring h-full p-4 transition-transform duration-300 hover:-translate-y-0.5">
+    <div className="card-base holo-ring-hover holo-ring flex h-full flex-col p-4 transition-transform duration-300 hover:-translate-y-0.5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+        {/* min-w-0 + break-words: a long word like "APPLICATIONS" in a narrow
+            6-up tile used to push the icon out past the card's edge. */}
+        <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
         <span
           className={cn(
             'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br',
@@ -129,7 +131,7 @@ export function StatTile({
           <Icon className="h-4 w-4" />
         </span>
       </div>
-      <p className="mt-2 font-display text-[28px] font-extrabold leading-none tracking-tight">
+      <p className="mt-auto pt-3 font-display text-[28px] font-extrabold leading-none tracking-tight">
         <CountUp to={value} format={format} suffix={suffix ?? ''} duration={1200 + delay} />
       </p>
     </div>

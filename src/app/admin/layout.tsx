@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth'
+import { getAdminNotifications } from '@/lib/admin-notifications'
 import { AdminShell } from '@/components/admin/admin-shell'
 
 export const metadata: Metadata = {
@@ -15,45 +15,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   // and is the single source of truth for the panel's identity chrome.
   const user = await requireAdmin()
 
-  // The admin bell surfaces prospects a counsellor needs to call back:
-  //  1) anyone who asked Sarthi for a live counsellor, and
-  //  2) new enquiries from non-partner (directory/brochure) listings — a student
-  //     applying to a university we don't partner with becomes a callback lead.
-  const [agentLeads, enquiryLeads] = await Promise.all([
-    prisma.lead.findMany({
-      where: { wantsAgent: true, status: { in: ['NEW', 'CONTACTED'] } },
-      orderBy: { agentRequestedAt: 'desc' },
-      take: 6,
-      select: { id: true, name: true, phone: true, interestedCourseTitle: true },
-    }),
-    prisma.lead.findMany({
-      where: { wantsAgent: false, status: 'NEW', source: { in: ['directory', 'brochure'] } },
-      orderBy: { createdAt: 'desc' },
-      take: 6,
-      select: { id: true, name: true, interestedCourseTitle: true, interestedUniversityName: true },
-    }),
-  ])
-
-  const notifications = [
-    ...agentLeads.map((l) => ({
-      title: `${l.name} wants a callback`,
-      body: l.interestedCourseTitle
-        ? `Interested in ${l.interestedCourseTitle}`
-        : l.phone
-          ? `Call ${l.phone}`
-          : 'Requested a live counsellor via Sarthi',
-      href: '/admin/leads',
-    })),
-    ...enquiryLeads.map((l) => ({
-      title: `New enquiry from ${l.name}`,
-      body: l.interestedCourseTitle
-        ? `Applied for ${l.interestedCourseTitle}${l.interestedUniversityName ? ` · ${l.interestedUniversityName}` : ''}`
-        : l.interestedUniversityName
-          ? `Interested in ${l.interestedUniversityName}`
-          : 'Requested admission help on a directory listing',
-      href: '/admin/leads?source=directory',
-    })),
-  ].slice(0, 8)
+  // First paint of the bell. A layout is not re-rendered on client navigation,
+  // so the shell keeps it fresh itself via /api/admin/notifications.
+  const notifications = await getAdminNotifications()
 
   return (
     <AdminShell user={{ name: user.name, email: user.email }} notifications={notifications}>
