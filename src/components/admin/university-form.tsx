@@ -18,6 +18,7 @@ export type UniversityFormValues = {
   naacGrade: string
   city: string
   state: string
+  area: string
   website: string
   approvals: string // comma-separated
   highlights: string // newline-separated
@@ -44,6 +45,7 @@ export const EMPTY_UNIVERSITY: UniversityFormValues = {
   naacGrade: '',
   city: '',
   state: '',
+  area: '',
   website: '',
   approvals: '',
   highlights: '',
@@ -252,6 +254,10 @@ export function UniversityForm({
 
           <Field label="State" required>
             <Input value={values.state} onChange={(e) => set('state', e.target.value)} placeholder="Punjab" required />
+          </Field>
+
+          <Field label="Area" hint="Optional locality, used by the area filter.">
+            <Input value={values.area} onChange={(e) => set('area', e.target.value)} placeholder="Sector 70" maxLength={80} />
           </Field>
 
           <Field label="Established year" required>

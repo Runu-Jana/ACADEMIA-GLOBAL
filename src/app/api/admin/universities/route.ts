@@ -34,6 +34,7 @@ export async function POST(req: Request) {
       programs: data.programs,
       city: data.city,
       state: data.state,
+      area: data.area,
       website: data.website,
       featured: data.featured,
       listed: data.listed,

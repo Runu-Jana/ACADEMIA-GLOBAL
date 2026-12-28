@@ -11,6 +11,7 @@ import { SelectMenu } from '@/components/ui/select-menu'
 import { TiltCard } from '@/components/fx/tilt-card'
 import { Reveal } from '@/components/fx/reveal'
 import { COURSE_LEVELS, COURSE_MODES, STREAMS, DURATION_BUCKETS } from '@/lib/constants'
+import { changeLocation, locationOptions, matchesLocation, type LocationFilter } from '@/lib/location-filter'
 import { cn, formatCount } from '@/lib/utils'
 
 export type UniversityCardData = {
@@ -20,6 +21,7 @@ export type UniversityCardData = {
   shortName: string
   city: string
   state: string
+  area: string | null
   estYear: number
   rating: number
   reviews: number
@@ -50,7 +52,9 @@ const SORTS = [
   { value: 'name', label: 'Name (A–Z)' },
 ]
 
-const EMPTY = { q: '', stream: '', level: '', mode: '', duration: '', accred: '', state: '', minRating: '', sort: 'featured' }
+const EMPTY = { q: '', stream: '', level: '', mode: '', duration: '', accred: '', state: '', city: '', area: '', minRating: '', sort: 'featured' }
+
+const toOptions = (values: string[]) => values.map((v) => ({ value: v, label: v }))
 
 export function UniversityGrid({ universities }: { universities: UniversityCardData[] }) {
   const [f, setF] = React.useState(EMPTY)
@@ -58,6 +62,18 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
     setF((prev) => ({ ...prev, [k]: e.target.value }))
   const setVal = (k: keyof typeof EMPTY) => (value: string) =>
     setF((prev) => ({ ...prev, [k]: value }))
+
+  const setLocation = (k: keyof LocationFilter) => (value: string) =>
+    setF((prev) => ({
+      ...prev,
+      ...changeLocation(universities, { state: prev.state, city: prev.city, area: prev.area }, { [k]: value }),
+    }))
+
+  const places = React.useMemo(
+    () => locationOptions(universities, { state: f.state, city: f.city, area: f.area }),
+    [universities, f.state, f.city, f.area],
+  )
+  const hasAreas = universities.some((u) => u.area)
 
   // Only offer options that actually exist across the current institutions.
   const opts = React.useMemo(() => {
@@ -69,7 +85,6 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
       modes: COURSE_MODES.filter((m) => has((u) => u.modes, m.value)),
       durations: DURATION_BUCKETS.filter((d) => has((u) => u.durations, Number(d.value))),
       accreds: ACCREDITATIONS.filter((a) => universities.some(a.test)),
-      states: [...new Set(universities.map((u) => u.state))].sort(),
     }
   }, [universities])
 
@@ -78,13 +93,13 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
     const accred = ACCREDITATIONS.find((a) => a.value === f.accred)
     const list = universities.filter(
       (u) =>
-        (!q || [u.name, u.shortName, u.city, u.state].some((x) => x.toLowerCase().includes(q))) &&
+        (!q || [u.name, u.shortName, u.area ?? '', u.city, u.state].some((x) => x.toLowerCase().includes(q))) &&
         (!f.stream || u.streams.includes(f.stream)) &&
         (!f.level || u.levels.includes(f.level)) &&
         (!f.mode || u.modes.includes(f.mode)) &&
         (!f.duration || u.durations.includes(Number(f.duration))) &&
         (!accred || accred.test(u)) &&
-        (!f.state || u.state === f.state) &&
+        matchesLocation(u, f) &&
         (!f.minRating || u.rating >= Number(f.minRating)),
     )
     const sorted = [...list]
@@ -97,7 +112,7 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
 
   const activeCount =
     (f.stream ? 1 : 0) + (f.level ? 1 : 0) + (f.mode ? 1 : 0) + (f.duration ? 1 : 0) +
-    (f.accred ? 1 : 0) + (f.state ? 1 : 0) + (f.minRating ? 1 : 0)
+    (f.accred ? 1 : 0) + (f.state ? 1 : 0) + (f.city ? 1 : 0) + (f.area ? 1 : 0) + (f.minRating ? 1 : 0)
 
   return (
     <div className="lg:grid lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-6">
@@ -120,18 +135,17 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-1">
+            <FilterSelect label="State" value={f.state} onChange={setLocation('state')} options={toOptions(places.states)} anyLabel="All states" />
+            <FilterSelect label="City" value={f.city} onChange={setLocation('city')} options={toOptions(places.cities)} anyLabel="All cities" />
+            {/* Area is optional per university, so the filter appears once any has one. */}
+            {hasAreas && (
+              <FilterSelect label="Area" value={f.area} onChange={setLocation('area')} options={toOptions(places.areas)} anyLabel="All areas" />
+            )}
             <FilterSelect label="Discipline" value={f.stream} onChange={setVal('stream')} options={opts.streams} anyLabel="All disciplines" />
             <FilterSelect label="Course level" value={f.level} onChange={setVal('level')} options={opts.levels} anyLabel="Any level" />
             <FilterSelect label="Mode" value={f.mode} onChange={setVal('mode')} options={opts.modes} anyLabel="Any mode" />
             <FilterSelect label="Duration" value={f.duration} onChange={setVal('duration')} options={opts.durations} anyLabel="Any duration" />
             <FilterSelect label="Accreditation" value={f.accred} onChange={setVal('accred')} options={opts.accreds} anyLabel="Any accreditation" />
-            <FilterSelect
-              label="Location"
-              value={f.state}
-              onChange={setVal('state')}
-              options={opts.states.map((s) => ({ value: s, label: s }))}
-              anyLabel="All states"
-            />
             <FilterSelect
               label="Minimum rating"
               value={f.minRating}
@@ -156,7 +170,7 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
               type="search"
               value={f.q}
               onChange={set('q')}
-              placeholder="Search by institute, city or state…"
+              placeholder="Search by institute, state, city or area…"
               aria-label="Search universities"
               className={cn(
                 'h-11 w-full rounded-xl border border-input bg-surface pl-10 pr-3.5 text-sm shadow-sm',
@@ -228,7 +242,7 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
                           </h2>
                           <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-muted-foreground">
                             <MapPin aria-hidden className="h-3 w-3 shrink-0" />
-                            <span className="truncate">{u.city}, {u.state}</span>
+                            <span className="truncate">{[u.area, u.city, u.state].filter(Boolean).join(', ')}</span>
                           </p>
                         </div>
                       </div>

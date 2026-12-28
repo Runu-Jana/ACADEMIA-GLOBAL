@@ -48,6 +48,7 @@ export const universitySchema = z.object({
   naacGrade: z.preprocess(blankToNull, z.string().trim().max(20).nullable()),
   city: z.string().trim().min(1, 'City is required').max(80),
   state: z.string().trim().min(1, 'State is required').max(80),
+  area: z.preprocess(blankToNull, z.string().trim().max(80).nullable()),
   website: optionalUrl,
   approvals: commaList,
   highlights: lineList,

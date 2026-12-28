@@ -36,6 +36,7 @@ export default async function EditUniversityPage({ params }: { params: Promise<{
     naacGrade: u.naacGrade ?? '',
     city: u.city,
     state: u.state,
+    area: u.area ?? '',
     website: u.website ?? '',
     approvals: joinCommas(u.approvals),
     highlights: joinLines(u.highlights),

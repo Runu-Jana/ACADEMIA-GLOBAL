@@ -168,6 +168,8 @@ model University {
   programs  Int     @default(0)
   city      String
   state     String
+  /// Optional locality within the city (e.g. "Sector 70"), for the public area filter.
+  area      String?
   website   String?
   featured  Boolean @default(false)
 

@@ -22,7 +22,7 @@ export default async function UniversitiesPage() {
     where: listedUniversityWhere,
     orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
     select: {
-      id: true, slug: true, name: true, shortName: true, city: true, state: true,
+      id: true, slug: true, name: true, shortName: true, city: true, state: true, area: true,
       estYear: true, rating: true, reviews: true, students: true, naacGrade: true,
       approvals: true, partnerStatus: true,
       // The programmes each institution offers drive the discipline / level /
@@ -45,6 +45,7 @@ export default async function UniversitiesPage() {
     shortName: u.shortName,
     city: u.city,
     state: u.state,
+    area: u.area,
     estYear: u.estYear,
     rating: u.rating,
     reviews: u.reviews,

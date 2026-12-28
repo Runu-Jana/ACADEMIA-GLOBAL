@@ -41,6 +41,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       programs: data.programs,
       city: data.city,
       state: data.state,
+      area: data.area,
       website: data.website,
       featured: data.featured,
       listed: data.listed,
