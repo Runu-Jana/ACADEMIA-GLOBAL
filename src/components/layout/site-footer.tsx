@@ -1,6 +1,9 @@
 import Link from 'next/link'
 import { getTranslations } from 'next-intl/server'
-import { Facebook, Instagram, Linkedin, Twitter, Youtube, Phone, Mail, MapPin } from 'lucide-react'
+import {
+  Facebook, Instagram, Linkedin, Twitter, Youtube, Phone, Mail, MapPin,
+  GraduationCap, BookMarked, BookOpen, School, Briefcase,
+} from 'lucide-react'
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_HREF, SUPPORT_HOURS, HEAD_OFFICE_CITY } from '@/lib/contact'
 import { Logo } from './logo'
 
@@ -56,6 +59,16 @@ const columns = [
   },
 ] as const
 
+/** "Where did you stop?" shortcuts — each opens a pre-filtered course search. */
+const stages = [
+  { key: 'before10', icon: GraduationCap, href: '/courses?level=CERTIFICATE' },
+  { key: 'after10', icon: BookMarked, href: '/courses?level=DIPLOMA' },
+  { key: 'after12', icon: BookOpen, href: '/courses?level=UG' },
+  { key: 'ugIncomplete', icon: School, href: '/courses?level=UG&mode=DISTANCE' },
+  { key: 'pgIncomplete', icon: GraduationCap, href: '/courses?level=PG&mode=DISTANCE' },
+  { key: 'working', icon: Briefcase, href: '/courses?mode=PART_TIME' },
+] as const
+
 const socials = [
   { icon: Facebook, label: 'Facebook', href: '#' },
   { icon: Instagram, label: 'Instagram', href: '#' },
@@ -66,6 +79,7 @@ const socials = [
 
 export async function SiteFooter() {
   const t = await getTranslations('footer')
+  const tj = await getTranslations('home.journeyPicker')
   return (
     // pb-20 clears the fixed mobile tab bar. <main> already reserves that space,
     // but the footer is its sibling, so without this the bar sat on top of the
@@ -79,6 +93,23 @@ export async function SiteFooter() {
       <div className="grain absolute inset-0" aria-hidden />
 
       <div className="container relative py-14">
+        <div className="mb-11 border-b border-white/15 pb-9">
+          <h3 className="mb-4 text-sm font-bold">{tj('heading')}</h3>
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {stages.map(({ key, icon: Icon, href }) => (
+              <li key={key}>
+                <Link
+                  href={href}
+                  className="flex h-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 text-center text-[13px] font-semibold transition-colors duration-200 hover:border-white/30 hover:bg-white/20"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-holo-cyan" aria-hidden />
+                  {tj(`stages.${key}`)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
         <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)_1.3fr]">
           <div>
             <Logo invert />

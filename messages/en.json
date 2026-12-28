@@ -53,10 +53,6 @@
     },
     "journeyPicker": {
       "heading": "Where did you stop?",
-      "sub": "Select your last education level and we will show you the best options to continue.",
-      "findPath": "Find My Best Path",
-      "matched": "We found matching programs for you",
-      "time": "Takes less than 60 seconds",
       "supportHeading": "Your Journey, Our Support",
       "stages": {
         "before10": "Before\nClass 10",

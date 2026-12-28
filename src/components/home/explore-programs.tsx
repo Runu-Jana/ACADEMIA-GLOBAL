@@ -1,9 +1,13 @@
+'use client'
+
+import * as React from 'react'
 import Link from 'next/link'
-import { getTranslations } from 'next-intl/server'
-import { Laptop, BookOpen, Building2, Clock, ArrowRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Laptop, BookOpen, Building2, Clock, ArrowRight, ChevronDown } from 'lucide-react'
 import { SectionTitle } from '@/components/ui/card'
 import { TiltCard } from '@/components/fx/tilt-card'
 import { Reveal } from '@/components/fx/reveal'
+import { cn } from '@/lib/utils'
 
 // Labels/copy live in messages (home.programs.<mkey>.*); icons/hrefs stay here.
 const programs = [
@@ -61,57 +65,100 @@ const programs = [
   },
 ] as const
 
-export async function ExplorePrograms() {
-  const t = await getTranslations('home.programs')
+/** Tiles show only their name; clicking one opens its links and closes the others. */
+export function ExplorePrograms() {
+  const t = useTranslations('home.programs')
+  const baseId = React.useId()
+  const [openKey, setOpenKey] = React.useState<string | null>(null)
+
   return (
     <section className="container py-14">
       <SectionTitle center eyebrow={t('eyebrow')} title={t('title')} sub={t('sub')} />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {programs.map((p, i) => (
-          <Reveal key={p.mkey} delay={i * 80}>
-            <TiltCard className="group h-full" intensity={8}>
-              <div className="card-base holo-ring holo-ring-hover flex h-full flex-col overflow-hidden p-5 hover:shadow-lift">
-                <div className="flex items-start gap-3">
-                  <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-muted">
-                    <span
-                      className={`absolute inset-0 rounded-2xl bg-gradient-to-br ${p.ring} opacity-0 transition-opacity duration-500 group-hover:opacity-100`}
-                    />
-                    <p.icon
-                      className={`relative h-5 w-5 ${p.accent} transition-colors duration-500 group-hover:text-white`}
-                    />
-                  </span>
-                  <div className="min-w-0">
-                    <h3 className={`text-[15px] font-extrabold ${p.accent}`}>{t(`${p.mkey}.title`)}</h3>
-                    <p className="mt-0.5 text-xs leading-snug text-muted-foreground">{t(`${p.mkey}.sub`)}</p>
+      <div className="grid items-start gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {programs.map((p, i) => {
+          const open = openKey === p.mkey
+          const panelId = `${baseId}-${p.mkey}`
+          return (
+            <Reveal key={p.mkey} delay={i * 80}>
+              <TiltCard className="group" intensity={open ? 0 : 8}>
+                <div className="card-base holo-ring holo-ring-hover overflow-hidden hover:shadow-lift">
+                  <h3>
+                    <button
+                      type="button"
+                      onClick={() => setOpenKey(open ? null : p.mkey)}
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      className="flex w-full items-center gap-3 rounded-[inherit] p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-500"
+                    >
+                      <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-muted">
+                        <span
+                          className={cn(
+                            'absolute inset-0 rounded-2xl bg-gradient-to-br transition-opacity duration-500 group-hover:opacity-100',
+                            p.ring,
+                            open ? 'opacity-100' : 'opacity-0',
+                          )}
+                        />
+                        <p.icon
+                          className={cn(
+                            'relative h-5 w-5 transition-colors duration-500 group-hover:text-white',
+                            open ? 'text-white' : p.accent,
+                          )}
+                        />
+                      </span>
+                      <span className={cn('min-w-0 flex-1 text-[15px] font-extrabold', p.accent)}>
+                        {t(`${p.mkey}.title`)}
+                      </span>
+                      <ChevronDown
+                        aria-hidden
+                        className={cn(
+                          'h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300',
+                          open && 'rotate-180',
+                        )}
+                      />
+                    </button>
+                  </h3>
+
+                  {/* Stays mounted so the links remain crawlable; `inert` keeps them unfocusable while closed. */}
+                  <div
+                    id={panelId}
+                    inert={!open}
+                    className={cn(
+                      'grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none',
+                      open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                    )}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="px-5 pb-5">
+                        <p className="text-xs leading-snug text-muted-foreground">{t(`${p.mkey}.sub`)}</p>
+                        <ul className="mt-3 space-y-0.5 border-t border-border pt-3">
+                          {p.links.map((l) => (
+                            <li key={l.key}>
+                              <Link
+                                href={l.href}
+                                className="flex items-center justify-between rounded-lg px-2 py-1.5 text-[13px] font-medium text-foreground/85 transition-all hover:bg-muted hover:text-primary-600"
+                              >
+                                {t(`${p.mkey}.${l.key}`)}
+                                <ArrowRight className="h-3 w-3 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-60" />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                        <Link
+                          href={p.ctaHref}
+                          className={cn('mt-3 inline-flex items-center gap-1.5 text-[13px] font-bold transition-all hover:gap-2.5', p.accent)}
+                        >
+                          {t(`${p.mkey}.cta`)}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
                   </div>
                 </div>
-
-                <ul className="mt-4 flex-1 space-y-0.5 border-t border-border pt-3">
-                  {p.links.map((l) => (
-                    <li key={l.key}>
-                      <Link
-                        href={l.href}
-                        className="flex items-center justify-between rounded-lg px-2 py-1.5 text-[13px] font-medium text-foreground/85 transition-all hover:bg-muted hover:text-primary-600"
-                      >
-                        {t(`${p.mkey}.${l.key}`)}
-                        <ArrowRight className="h-3 w-3 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-60" />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-
-                <Link
-                  href={p.ctaHref}
-                  className={`mt-3 inline-flex items-center gap-1.5 text-[13px] font-bold ${p.accent} transition-all hover:gap-2.5`}
-                >
-                  {t(`${p.mkey}.cta`)}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            </TiltCard>
-          </Reveal>
-        ))}
+              </TiltCard>
+            </Reveal>
+          )
+        })}
       </div>
     </section>
   )

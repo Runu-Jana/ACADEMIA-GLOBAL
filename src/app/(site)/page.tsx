@@ -8,7 +8,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Reveal } from '@/components/fx/reveal'
 import { CourseCard } from '@/components/course/course-card'
 import { Hero } from '@/components/home/hero'
-import { JourneyPicker } from '@/components/home/journey-picker'
+import { JourneySupport } from '@/components/home/journey-support'
 import { ExplorePrograms } from '@/components/home/explore-programs'
 import { RestartPanel } from '@/components/home/restart-panel'
 import { UniversityRail } from '@/components/home/university-rail'
@@ -59,7 +59,7 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
-      <JourneyPicker />
+      <JourneySupport />
       <ExplorePrograms />
 
       {/* ---------------------------------------------------- featured courses */}
