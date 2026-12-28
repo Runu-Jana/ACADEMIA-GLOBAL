@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth'
 import { getSlots, MAX_SLOTS } from '@/lib/top-listing'
+import { getBannersForReview } from '@/lib/listing-banner'
 import { toRupees } from '@/lib/commission'
 import { PageHeader, TableWrap, DataTable, Thead, Tbody, Th, Td, TableEmpty } from '@/components/admin/admin-ui'
 import { ListingSlotsForm } from '@/components/admin/listing-slots-form'
+import { BannerReview } from '@/components/admin/banner-review'
 import { Badge } from '@/components/ui/badge'
 import { formatDate, formatINR } from '@/lib/utils'
 
@@ -13,7 +15,7 @@ export const dynamic = 'force-dynamic'
 
 export default async function AdminTopListingsPage() {
   await requireAdmin()
-  const [slots, bookings, collected] = await Promise.all([
+  const [slots, bookings, collected, banners] = await Promise.all([
     getSlots(),
     prisma.listingBooking.findMany({
       where: { status: { in: ['PAID', 'REFUNDED'] } },
@@ -22,6 +24,7 @@ export default async function AdminTopListingsPage() {
       include: { university: { select: { name: true } } },
     }),
     prisma.listingBooking.aggregate({ where: { status: 'PAID' }, _sum: { amount: true } }),
+    getBannersForReview(),
   ])
   const now = new Date()
 
@@ -31,6 +34,7 @@ export default async function AdminTopListingsPage() {
         title="Top Listings"
         sub={`Paid positions at the top of the Universities page. Collected so far: ${formatINR(toRupees(collected._sum.amount ?? 0))}.`}
       />
+      <BannerReview banners={banners} />
       <ListingSlotsForm
         max={MAX_SLOTS}
         initial={slots.map((s) => ({ price: String(toRupees(s.price)), days: String(s.days), active: s.active }))}

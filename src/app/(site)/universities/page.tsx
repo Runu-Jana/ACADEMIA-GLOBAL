@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { listedUniversityWhere, listedCourseWhere } from '@/lib/visibility'
 import { Aurora, GridPattern } from '@/components/fx/aurora'
 import { getSlotBoard, getSponsoredRanks } from '@/lib/top-listing'
+import { getApprovedBannerUrls } from '@/lib/listing-banner'
 import { toRupees } from '@/lib/commission'
 import { buttonVariants } from '@/components/ui/button'
 import { asList, formatINR } from '@/lib/utils'
@@ -38,6 +39,7 @@ export default async function UniversitiesPage() {
   })
 
   const [ranks, board] = await Promise.all([getSponsoredRanks(), getSlotBoard()])
+  const banners = await getApprovedBannerUrls([...ranks.keys()])
   const fromPrice = board.length ? Math.min(...board.map((s) => s.price)) : null
 
   const uniq = <T,>(xs: T[]) => [...new Set(xs)]
@@ -52,6 +54,7 @@ export default async function UniversitiesPage() {
     city: u.city,
     state: u.state,
     sponsoredRank: ranks.get(u.id) ?? null,
+    bannerUrl: banners.get(u.id) ?? null,
     area: u.area,
     estYear: u.estYear,
     rating: u.rating,

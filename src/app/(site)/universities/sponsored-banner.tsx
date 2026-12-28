@@ -2,19 +2,25 @@ import Link from 'next/link'
 import { ArrowRight, BadgeCheck, MapPin } from 'lucide-react'
 import { UniversityMark } from '@/components/course/course-thumb'
 import { Stars } from '@/components/ui/stars'
+import { cn } from '@/lib/utils'
 import type { UniversityCardData } from './university-grid'
 
 /** A paid top position. Always labelled, so students can tell it from an earned ranking. */
 export function SponsoredBanner({ u }: { u: UniversityCardData }) {
   return (
-    <article className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary-950 via-primary-800 to-primary-600 p-5 text-white shadow-card sm:p-6">
-      <span className="absolute right-4 top-4 rounded-full border border-white/25 bg-white/15 px-2.5 py-0.5 text-[11px] font-bold">
+    <article className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-primary-950 via-primary-800 to-primary-600 text-white shadow-card">
+      <span className="absolute right-4 top-4 rounded-full border border-white/25 bg-primary-950/80 px-2.5 py-0.5 text-[11px] font-bold">
         Sponsored
       </span>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      {u.bannerUrl && (
+        // Already sized and compressed on upload, so it skips the image optimizer.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={u.bannerUrl} alt={`${u.name} banner`} width={1600} height={400} className="aspect-[4/1] w-full object-cover" />
+      )}
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
         <UniversityMark name={u.name} size={64} className="shrink-0 shadow-soft" />
         <div className="min-w-0 flex-1">
-          <h2 className="pr-24 text-lg font-extrabold leading-snug sm:text-xl">{u.name}</h2>
+          <h2 className={cn(!u.bannerUrl && 'pr-24', 'text-lg font-extrabold leading-snug sm:text-xl')}>{u.name}</h2>
           <p className="mt-1 flex items-center gap-1 text-[12px] font-semibold text-white/75">
             <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" />
             {[u.area, u.city, u.state].filter(Boolean).join(', ')}

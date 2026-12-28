@@ -161,7 +161,7 @@ export default async function ForUniversitiesPage({
             <h2 className="text-xl font-extrabold">Get listed at the top</h2>
             <p className="mt-1.5 max-w-2xl text-[13.5px] text-muted-foreground">
               Optional, for partners who want more visibility: book a sponsored banner at the top of the
-              Universities page. Position 1 is shown first.
+              Universities page, with your own banner image if you have one. Position 1 is shown first.
             </p>
             <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {slots.map((s) => (

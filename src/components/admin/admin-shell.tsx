@@ -53,6 +53,7 @@ const NOTIF_ICON: Record<AdminNotification['type'], React.ElementType> = {
   APPLICATION: FileCheck2,
   PARTNER: Building2,
   PROGRAMME_REVIEW: BadgeCheck,
+  BANNER_REVIEW: BadgeCheck,
   ENROLMENT: ClipboardCheck,
   SHOP_ORDER: PackageCheck,
 }
@@ -63,6 +64,7 @@ const NOTIF_TONE: Record<AdminNotification['type'], string> = {
   APPLICATION: 'bg-primary-500/15 text-primary-600 dark:text-primary-300',
   PARTNER: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-300',
   PROGRAMME_REVIEW: 'bg-violet-500/15 text-violet-600 dark:text-violet-300',
+  BANNER_REVIEW: 'bg-violet-500/15 text-violet-600 dark:text-violet-300',
   ENROLMENT: 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-300',
   SHOP_ORDER: 'bg-orange-500/15 text-orange-600 dark:text-orange-300',
 }

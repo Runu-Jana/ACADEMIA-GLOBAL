@@ -17,6 +17,7 @@ export type AdminNotificationType =
   | 'APPLICATION'
   | 'PARTNER'
   | 'PROGRAMME_REVIEW'
+  | 'BANNER_REVIEW'
   | 'ENROLMENT'
   | 'SHOP_ORDER'
 
@@ -37,7 +38,7 @@ const LIMIT = 25
 export async function getAdminNotifications(): Promise<AdminNotification[]> {
   const since = new Date(Date.now() - ENROLMENT_WINDOW_DAYS * 24 * 60 * 60_000)
 
-  const [callbacks, enquiries, applications, partners, programmes, enrolments, orders] =
+  const [callbacks, enquiries, applications, partners, programmes, enrolments, orders, banners] =
     await Promise.all([
       prisma.lead.findMany({
         where: { wantsAgent: true, status: { in: ['NEW', 'CONTACTED'] } },
@@ -111,6 +112,12 @@ export async function getAdminNotifications(): Promise<AdminNotification[]> {
         take: 10,
         select: { id: true, orderNumber: true, name: true, total: true, paidAt: true, createdAt: true },
       }),
+      prisma.listingBanner.findMany({
+        where: { status: 'PENDING' },
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+        select: { id: true, createdAt: true, university: { select: { name: true } } },
+      }),
     ])
 
   const rupees = (paise: number) =>
@@ -164,6 +171,14 @@ export async function getAdminNotifications(): Promise<AdminNotification[]> {
       body: `${c.title}${c.university ? ` · ${c.university.name}` : ''}`,
       href: '/admin/reviews',
       at: (c.submittedAt ?? c.updatedAt).toISOString(),
+    })),
+    ...banners.map((b) => ({
+      id: `banner:${b.id}`,
+      type: 'BANNER_REVIEW' as const,
+      title: 'Banner waiting for approval',
+      body: b.university.name,
+      href: '/admin/top-listings',
+      at: b.createdAt.toISOString(),
     })),
     ...enrolments.map((e) => ({
       id: `enrolment:${e.id}`,

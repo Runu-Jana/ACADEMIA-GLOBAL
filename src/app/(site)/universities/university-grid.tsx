@@ -25,6 +25,8 @@ export type UniversityCardData = {
   area: string | null
   /** Paid position on this page, or null when not sponsored. */
   sponsoredRank: number | null
+  /** Approved artwork for the sponsored banner, if the partner uploaded one. */
+  bannerUrl: string | null
   estYear: number
   rating: number
   reviews: number

@@ -209,6 +209,7 @@ model University {
   staff          User[]          @relation("PartnerStaff")
   catalogChanges CatalogChange[]
   listingBookings ListingBooking[]
+  listingBanners  ListingBanner[]
 
   @@index([featured])
   @@index([partnerStatus])
@@ -1408,4 +1409,23 @@ model ListingBooking {
 
   @@index([rank, status, endsAt])
   @@index([universityId, status])
+}
+
+/// A partner's own artwork for its sponsored banner. Bytes live in the database
+/// because the app's disk is wiped on every redeploy. At most one row per status,
+/// so an approved banner stays up while its replacement waits for review.
+model ListingBanner {
+  id           String    @id @default(cuid())
+  /// PENDING -> APPROVED | REJECTED. Only APPROVED is public.
+  status       String    @default("PENDING")
+  image        Bytes // WebP, re-encoded on upload
+  rejectReason String?
+  createdAt    DateTime  @default(now())
+  reviewedAt   DateTime?
+
+  universityId String
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@unique([universityId, status])
+  @@index([status, createdAt])
 }

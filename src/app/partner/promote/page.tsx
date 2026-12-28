@@ -4,9 +4,11 @@ import { CheckCircle2, Trophy } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { requirePartner } from '@/lib/auth'
 import { bookingBlocker, getSlotBoard } from '@/lib/top-listing'
+import { getUniversityBanners } from '@/lib/listing-banner'
 import { toRupees } from '@/lib/commission'
 import { Badge } from '@/components/ui/badge'
 import { PromoteButton } from '@/components/partner/promote-button'
+import { BannerManager } from '@/components/partner/banner-manager'
 import { formatDate, formatINR } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Top Listing' }
@@ -18,13 +20,14 @@ export default async function PartnerPromotePage({ searchParams }: { searchParam
   const universityId = user.universityId
   const { booked } = await searchParams
 
-  const [board, bookings] = await Promise.all([
+  const [board, bookings, banners] = await Promise.all([
     getSlotBoard(),
     prisma.listingBooking.findMany({
       where: { universityId, status: { in: ['PAID', 'REFUNDED'] } },
       orderBy: { paidAt: 'desc' },
       take: 20,
     }),
+    getUniversityBanners(universityId),
   ])
   const blockers = await Promise.all(board.map((s) => bookingBlocker(universityId, s.rank)))
   const now = new Date()
@@ -87,6 +90,8 @@ export default async function PartnerPromotePage({ searchParams }: { searchParam
           ))}
         </ul>
       )}
+
+      <BannerManager banners={banners} />
 
       {bookings.length > 0 && (
         <section>
