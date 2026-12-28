@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { prisma } from '@/lib/prisma'
 import { listedCourseWhere, listedUniversityWhere, liveProducts } from '@/lib/visibility'
+import { programs } from '@/lib/programs'
 import { SITE_URL } from '@/lib/seo'
 import { generateStaticParams as legalParams } from '@/app/(site)/legal/[slug]/page'
 
@@ -26,6 +27,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPages: MetadataRoute.Sitemap = [
     { url: url('/'), lastModified: now, changeFrequency: 'daily', priority: 1 },
     { url: url('/courses'), lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    ...programs.map((p) => ({
+      url: url(`/programs/${p.slug}`), lastModified: now, changeFrequency: 'weekly' as const, priority: 0.8,
+    })),
     { url: url('/universities'), lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
     { url: url('/exams'), lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
     { url: url('/scholarships'), lastModified: now, changeFrequency: 'weekly', priority: 0.6 },

@@ -71,6 +71,13 @@
       }
     },
     "programs": {
+      "details": {
+        "browse": "Browse by category",
+        "popular": "Popular courses",
+        "empty": "No courses are listed here yet. Browse all courses instead.",
+        "allCourses": "View All Courses",
+        "home": "Home"
+      },
       "eyebrow": "Programs",
       "title": "Explore Programs",
       "sub": "Every format of learning, from fully online degrees to on-campus programs — pick what fits your life.",
