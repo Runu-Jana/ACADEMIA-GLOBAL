@@ -73,7 +73,7 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
         <ul
           ref={track}
           onScroll={onScroll}
-          className="flex snap-x snap-mandatory overflow-x-auto rounded-3xl shadow-card [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {slides.map((s, i) => (
             <li
@@ -89,10 +89,10 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
         </ul>
         {slides.length > 1 && (
           <>
-            <button type="button" aria-label={t('prev')} onClick={() => goTo(index - 1)} className={cn(arrow, 'left-3')}>
+            <button type="button" aria-label={t('prev')} onClick={() => goTo(index - 1)} className={cn(arrow, 'left-3 2xl:left-6')}>
               <ChevronLeft className="h-5 w-5" />
             </button>
-            <button type="button" aria-label={t('next')} onClick={() => goTo(index + 1)} className={cn(arrow, 'right-3')}>
+            <button type="button" aria-label={t('next')} onClick={() => goTo(index + 1)} className={cn(arrow, 'right-3 2xl:right-6')}>
               <ChevronRight className="h-5 w-5" />
             </button>
           </>
@@ -130,7 +130,12 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
 function Slide({ s, first, scene }: { s: HomeSlide; first: boolean; scene: number }) {
   const t = useTranslations('home.carousel')
   return (
-    <article className="relative flex w-full flex-col bg-gradient-to-br from-primary-950 via-primary-800 to-primary-600 text-white">
+    <article
+      className={cn(
+        'relative flex w-full flex-col bg-gradient-to-br from-primary-950 via-primary-800 to-primary-600 text-white',
+        !s.bannerUrl && 'sm:bg-none sm:bg-primary-950',
+      )}
+    >
       {/* Always labelled, so students can tell a paid place from an earned one. */}
       {s.sponsored && (
         <span className="absolute right-4 top-4 z-10 rounded-full border border-white/25 bg-primary-950/80 px-2.5 py-0.5 text-[11px] font-bold">
@@ -139,23 +144,32 @@ function Slide({ s, first, scene }: { s: HomeSlide; first: boolean; scene: numbe
       )}
       {/* Partner artwork is sized and compressed on upload and the scenes are SVG,
           so neither goes through the image optimizer. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={s.bannerUrl ?? `/campus/${scene}.svg`} alt="" width={1600} height={s.bannerUrl ? 400 : 520}
-        loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'}
-        className={cn(
-          'w-full object-cover',
-          s.bannerUrl ? 'aspect-[4/1]' : 'aspect-[5/2] object-right sm:absolute sm:inset-0 sm:aspect-auto sm:h-full',
-        )}
-      />
-      {/* From sm up the scene fills the slide, so the text side is darkened to stay readable. */}
-      {!s.bannerUrl && (
-        <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-primary-950 from-15% via-primary-950/85 via-[48%] to-transparent to-[78%] lg:via-primary-950/80 lg:via-[40%] lg:to-[62%] sm:block" />
+      {s.bannerUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={s.bannerUrl} alt="" width={1600} height={400}
+          loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'}
+          className="aspect-[4/1] w-full object-cover"
+        />
+      ) : (
+        // From sm up the scene sits behind the text, against the right edge. On
+        // screens wider than the drawing it keeps its shape and fades into the
+        // slide's own dark colour instead of being stretched or cropped.
+        <div className="sm:absolute sm:inset-y-0 sm:right-0 sm:aspect-[40/13] sm:min-h-full sm:max-w-full">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/campus/${scene}.svg`} alt="" width={1600} height={520}
+            loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'}
+            className="aspect-[5/2] w-full object-cover object-right sm:aspect-auto sm:h-full"
+          />
+          <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-primary-950 from-15% via-primary-950/85 via-[48%] to-transparent to-[78%] sm:block lg:via-primary-950/80 lg:via-[40%] lg:to-[62%]" />
+        </div>
       )}
       <div
         className={cn(
-          'relative flex flex-1 flex-col gap-4 p-5 sm:px-16',
-          s.bannerUrl ? 'sm:flex-row sm:items-center sm:py-5' : 'justify-center sm:min-h-[340px] sm:items-start sm:py-10 lg:min-h-[400px]',
+          // Lines up with the page's content column; the side padding clears the arrows.
+          'relative mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-4 p-5 sm:px-16 2xl:px-8',
+          s.bannerUrl ? 'sm:flex-row sm:items-center sm:py-5' : 'justify-center sm:min-h-[340px] sm:items-start sm:py-10 lg:min-h-[400px] 2xl:min-h-[480px]',
         )}
       >
         <UniversityMark name={s.name} size={52} className="shadow-soft" />

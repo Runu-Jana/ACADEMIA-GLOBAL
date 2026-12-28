@@ -63,9 +63,9 @@ export default async function HomePage() {
       {/* The carousel is the visible opening; search engines and screen readers still get a page title. */}
       <h1 className="sr-only">{t('title')}</h1>
       {slides.length > 0 && (
-        <section className="container pt-5 sm:pt-7">
+        <section>
           <UniversityCarousel slides={slides} />
-          <p className="mt-1 text-center text-[12.5px] text-muted-foreground">
+          <p className="mt-1 px-4 text-center text-[12.5px] text-muted-foreground">
             {t('carousel.advertise')}{' '}
             <Link href="/for-universities#top-listing" className="font-bold text-primary-600 hover:underline dark:text-primary-300">
               {t('carousel.advertiseLink')}
