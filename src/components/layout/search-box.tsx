@@ -46,7 +46,7 @@ function buildGroups(r: SearchResults): Group[] {
       items: r.universities.map((u) => ({
         href: `/universities/${u.slug}`,
         label: u.name,
-        sublabel: `${u.city}, ${u.state}`,
+        sublabel: [u.area, u.city, u.state].filter(Boolean).join(', '),
       })),
     },
     {
@@ -70,6 +70,8 @@ function buildGroups(r: SearchResults): Group[] {
       })),
     },
   ]
+  // Searching a state or city is a search for its universities, so list them first.
+  if (r.placeMatch) groups.sort((a, b) => Number(b.key === 'universities') - Number(a.key === 'universities'))
   return groups.filter((g) => g.items.length > 0)
 }
 
@@ -267,7 +269,7 @@ export function SearchBox({
             <div className="px-3 py-6 text-center">
               <p className="text-[13px] font-semibold">No matches for “{trimmed}”</p>
               <p className="mt-1 text-[12px] text-muted-foreground">
-                Try a course, university, book or exam name.
+                Try a course, university, state, city, book or exam name.
               </p>
             </div>
           )}

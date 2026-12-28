@@ -35,3 +35,19 @@ export function changeLocation(items: Located[], f: LocationFilter, patch: Parti
   if (next.area && !has(locationOptions(items, next).areas, next.area)) next.area = ''
   return next
 }
+
+/** Words people wrap around a place name: "universities in Punjab". */
+const FILLER = new Set(['university', 'universities', 'college', 'colleges', 'institute', 'institutes', 'in', 'of', 'at', 'near', 'the', 'state', 'city'])
+
+/** The meaningful words of a search. Falls back to every word when all are filler. */
+export function searchTokens(q: string): string[] {
+  const words = norm(q).split(/[\s,]+/).filter(Boolean)
+  const kept = words.filter((w) => !FILLER.has(w))
+  return kept.length ? kept : words
+}
+
+/** Every meaningful word appears in some field, so "Mohali Punjab" matches city + state. */
+export function matchesSearch(fields: (string | null | undefined)[], q: string): boolean {
+  const values = fields.map(norm)
+  return searchTokens(q).every((w) => values.some((v) => v.includes(w)))
+}

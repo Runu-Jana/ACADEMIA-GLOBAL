@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { listedCourses, listedUniversities, liveProducts } from '@/lib/visibility'
+import { searchTokens } from '@/lib/location-filter'
 import { searchExams, type Exam } from '@/lib/exams'
 import type { CourseCardData } from '@/components/course/course-card'
 import type { ProductCardData } from '@/components/shop/product-card'
@@ -23,6 +24,7 @@ export type UniversityHit = {
   shortName: string
   city: string
   state: string
+  area: string | null
   rating: number
   reviews: number
 }
@@ -33,6 +35,8 @@ export type SearchResults = {
   universities: UniversityHit[]
   products: ProductCardData[]
   exams: Exam[]
+  /** The query names a state, city or area, so universities should lead the results. */
+  placeMatch: boolean
   /** Total hits across every group — drives "no results" and the result count. */
   total: number
 }
@@ -52,6 +56,9 @@ const TYPEAHEAD_LIMITS: Required<SearchLimits> = {
   exams: 4,
 }
 
+/** A place search lists every university there; this only guards against a runaway response. */
+const PLACE_LIMIT = 200
+
 /** Below two characters a search is all noise — skip the DB round trips. */
 export const MIN_QUERY = 2
 
@@ -69,12 +76,25 @@ const productSelect = {
 } satisfies Prisma.ProductSelect
 
 const universitySelect = {
-  id: true, slug: true, name: true, shortName: true, city: true, state: true,
+  id: true, slug: true, name: true, shortName: true, city: true, state: true, area: true,
   rating: true, reviews: true,
 } satisfies Prisma.UniversitySelect
 
 function empty(q: string): SearchResults {
-  return { q, courses: [], universities: [], products: [], exams: [], total: 0 }
+  return { q, courses: [], universities: [], products: [], exams: [], placeMatch: false, total: 0 }
+}
+
+/** Each word starts a word of the state, city or area ("pun" → Punjab, "mumbai" → Navi Mumbai). */
+function placeWhere(tokens: string[]): Prisma.UniversityWhereInput {
+  const mode = 'insensitive' as const
+  return {
+    AND: tokens.map((w) => ({
+      OR: (['state', 'city', 'area'] as const).flatMap((field) => [
+        { [field]: { startsWith: w, mode } },
+        { [field]: { contains: ` ${w}`, mode } },
+      ]),
+    })),
+  }
 }
 
 export async function searchAll(rawQ: string, limits: SearchLimits = {}): Promise<SearchResults> {
@@ -84,7 +104,11 @@ export async function searchAll(rawQ: string, limits: SearchLimits = {}): Promis
   const take = { ...TYPEAHEAD_LIMITS, ...limits }
   const like = { contains: q, mode: 'insensitive' as const }
 
-  const [courses, universities, products] = await Promise.all([
+  const tokens = searchTokens(q)
+  // Two letters ("pu") are too vague to list every matching place for.
+  const maybePlace = take.universities > 0 && tokens.some((w) => w.length > 2)
+
+  const [courses, inPlace, named, products] = await Promise.all([
     take.courses > 0
       ? prisma.course.findMany({
           where: listedCourses({
@@ -99,15 +123,21 @@ export async function searchAll(rawQ: string, limits: SearchLimits = {}): Promis
           take: take.courses,
         })
       : [],
+    maybePlace
+      ? prisma.university.findMany({
+          where: listedUniversities(placeWhere(tokens)),
+          select: universitySelect,
+          orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
+          take: PLACE_LIMIT,
+        })
+      : [],
     take.universities > 0
       ? prisma.university.findMany({
           where: listedUniversities({
-            OR: [
-              { name: like },
-              { shortName: like },
-              { city: like },
-              { state: like },
-            ],
+            AND: tokens.map((w) => {
+              const has = { contains: w, mode: 'insensitive' as const }
+              return { OR: [{ name: has }, { shortName: has }, { city: has }, { state: has }, { area: has }] }
+            }),
           }),
           select: universitySelect,
           orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
@@ -131,6 +161,10 @@ export async function searchAll(rawQ: string, limits: SearchLimits = {}): Promis
       : [],
   ])
 
+  // Everything in the named place, then a few that only match by name.
+  const placeIds = new Set(inPlace.map((u) => u.id))
+  const universities = [...inPlace, ...named.filter((u) => !placeIds.has(u.id))]
+
   const exams = take.exams > 0 ? searchExams(q, take.exams) : []
 
   return {
@@ -139,6 +173,7 @@ export async function searchAll(rawQ: string, limits: SearchLimits = {}): Promis
     universities,
     products,
     exams,
+    placeMatch: inPlace.length > 0,
     total: courses.length + universities.length + products.length + exams.length,
   }
 }

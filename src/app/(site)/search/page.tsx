@@ -40,7 +40,7 @@ function UniversityResult({ u }: { u: UniversityHit }) {
         <span className="block truncate text-[14px] font-bold">{u.name}</span>
         <span className="mt-0.5 flex items-center gap-1 truncate text-[12px] text-muted-foreground">
           <MapPin className="h-3 w-3 shrink-0" />
-          {u.city}, {u.state}
+          {[u.area, u.city, u.state].filter(Boolean).join(', ')}
         </span>
       </span>
       {u.reviews > 0 && (
@@ -147,8 +147,8 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
         )}
 
         {hasResults && (
-          <div className="space-y-12">
-            <p className="text-[13px] text-muted-foreground">
+          <div className="flex flex-col gap-12">
+            <p className="order-first text-[13px] text-muted-foreground">
               <strong className="font-bold text-foreground">{results.total}</strong>{' '}
               {results.total === 1 ? 'result' : 'results'} for “{q}”
             </p>
@@ -165,7 +165,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
             )}
 
             {results.universities.length > 0 && (
-              <section>
+              <section className={results.placeMatch ? 'order-first' : undefined}>
                 <GroupHeading icon={Building2} title="Universities" count={results.universities.length} />
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   {results.universities.map((u) => (

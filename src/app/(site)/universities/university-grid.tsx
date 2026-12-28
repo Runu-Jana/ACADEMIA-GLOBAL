@@ -11,7 +11,7 @@ import { SelectMenu } from '@/components/ui/select-menu'
 import { TiltCard } from '@/components/fx/tilt-card'
 import { Reveal } from '@/components/fx/reveal'
 import { COURSE_LEVELS, COURSE_MODES, STREAMS, DURATION_BUCKETS } from '@/lib/constants'
-import { changeLocation, locationOptions, matchesLocation, type LocationFilter } from '@/lib/location-filter'
+import { changeLocation, locationOptions, matchesLocation, matchesSearch, type LocationFilter } from '@/lib/location-filter'
 import { cn, formatCount } from '@/lib/utils'
 
 export type UniversityCardData = {
@@ -89,11 +89,11 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
   }, [universities])
 
   const results = React.useMemo(() => {
-    const q = f.q.trim().toLowerCase()
+    const q = f.q.trim()
     const accred = ACCREDITATIONS.find((a) => a.value === f.accred)
     const list = universities.filter(
       (u) =>
-        (!q || [u.name, u.shortName, u.area ?? '', u.city, u.state].some((x) => x.toLowerCase().includes(q))) &&
+        (!q || matchesSearch([u.name, u.shortName, u.area, u.city, u.state], q)) &&
         (!f.stream || u.streams.includes(f.stream)) &&
         (!f.level || u.levels.includes(f.level)) &&
         (!f.mode || u.modes.includes(f.mode)) &&
