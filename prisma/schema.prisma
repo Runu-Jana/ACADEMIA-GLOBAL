@@ -208,6 +208,7 @@ model University {
   payouts        Payout[]
   staff          User[]          @relation("PartnerStaff")
   catalogChanges CatalogChange[]
+  listingBookings ListingBooking[]
 
   @@index([featured])
   @@index([partnerStatus])
@@ -1366,4 +1367,45 @@ model Membership {
 
   @@index([userId, status])
   @@index([status, expiresAt])
+}
+
+/// Admin-set price of one paid position at the top of /universities. A missing
+/// row means the default in src/lib/top-listing.ts still applies.
+model ListingSlot {
+  rank      Int      @id // 1 = top
+  price     Int // paise
+  days      Int      @default(30)
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+/// One university's purchase of a top position for a fixed term. Price and term
+/// are snapshotted, so changing a slot never alters what was already bought.
+/// Whether it is showing now is decided by startsAt/endsAt, not by a cron.
+model ListingBooking {
+  id       String @id @default(cuid())
+  rank     Int
+  /// PENDING (checkout opened) -> PAID | REFUNDED.
+  status   String @default("PENDING")
+  amount   Int // paise
+  currency String @default("INR")
+  days     Int
+
+  startsAt DateTime?
+  endsAt   DateTime?
+
+  gatewayOrderId   String? @unique
+  gatewayPaymentId String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  paidAt    DateTime?
+
+  /// The partner login that paid.
+  userId       String
+  universityId String
+  university   University @relation(fields: [universityId], references: [id], onDelete: Restrict)
+
+  @@index([rank, status, endsAt])
+  @@index([universityId, status])
 }

@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Building2, TrendingUp, ShieldCheck, UploadCloud, BadgeCheck, Sparkles } from 'lucide-react'
+import { getSlotBoard } from '@/lib/top-listing'
+import { toRupees } from '@/lib/commission'
+import { buttonVariants } from '@/components/ui/button'
+import { formatDate, formatINR } from '@/lib/utils'
 import { getCurrentUser } from '@/lib/auth'
 import { Aurora, GridPattern } from '@/components/fx/aurora'
 import { Reveal } from '@/components/fx/reveal'
@@ -44,6 +48,7 @@ export default async function ForUniversitiesPage({
   const user = await getCurrentUser()
   // A signed-in partner belongs in their portal, not on the sales page.
   if (user?.role === 'PARTNER') redirect('/partner')
+  const slots = await getSlotBoard()
   const { from } = await searchParams
   // Signed in with a student login. The partner application refuses an email
   // that already has an account, so say up front that a different one is needed.
@@ -150,6 +155,36 @@ export default async function ForUniversitiesPage({
             )
           })}
         </div>
+
+        {slots.length > 0 && (
+          <div id="top-listing" className="card-base mt-10 scroll-mt-24 p-5 sm:p-7">
+            <h2 className="text-xl font-extrabold">Get listed at the top</h2>
+            <p className="mt-1.5 max-w-2xl text-[13.5px] text-muted-foreground">
+              Optional, for partners who want more visibility: book a sponsored banner at the top of the
+              Universities page. Position 1 is shown first.
+            </p>
+            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {slots.map((s) => (
+                <li key={s.rank} className="rounded-2xl border border-border p-4">
+                  <p className="text-[13px] font-bold">Position {s.rank}</p>
+                  <p className="mt-1 font-display text-2xl font-extrabold tabular-nums">
+                    {formatINR(toRupees(s.price))}
+                    <span className="ml-1.5 text-[12px] font-semibold text-muted-foreground">for {s.days} days</span>
+                  </p>
+                  <p className="mt-1 text-[12px] text-muted-foreground">
+                    {s.availableFrom ? `Next available ${formatDate(s.availableFrom)}` : 'Available now'}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <a href="#become-partner" className={buttonVariants({ variant: 'primary' })}>List your university</a>
+              <a href="/login?next=/partner/promote" className={buttonVariants({ variant: 'outline' })}>
+                Already a partner? Book a position
+              </a>
+            </div>
+          </div>
+        )}
 
         <div className="mt-10 flex flex-col items-center gap-2 rounded-2xl border border-border bg-muted/40 p-6 text-center">
           <BadgeCheck className="h-7 w-7 text-primary-500" />

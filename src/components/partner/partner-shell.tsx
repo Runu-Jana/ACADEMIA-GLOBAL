@@ -3,7 +3,7 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, GraduationCap, Sparkles, LogOut, ExternalLink, Building2 } from 'lucide-react'
+import { LayoutDashboard, GraduationCap, Sparkles, LogOut, ExternalLink, Building2, Trophy } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { cn, initials } from '@/lib/utils'
@@ -19,6 +19,7 @@ function navFor(pending: boolean): NavItem[] {
     { href: '/partner', label: 'Overview', icon: LayoutDashboard, exact: true },
     { href: '/partner/programmes', label: 'Programmes', icon: GraduationCap },
     { href: '/partner/ingest', label: 'Add with AI', icon: Sparkles },
+    { href: '/partner/promote', label: 'Top listing', icon: Trophy },
   ]
 }
 

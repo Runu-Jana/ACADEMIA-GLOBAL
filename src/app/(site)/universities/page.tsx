@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Trophy } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { listedUniversityWhere, listedCourseWhere } from '@/lib/visibility'
 import { Aurora, GridPattern } from '@/components/fx/aurora'
-import { asList } from '@/lib/utils'
+import { getSlotBoard, getSponsoredRanks } from '@/lib/top-listing'
+import { toRupees } from '@/lib/commission'
+import { buttonVariants } from '@/components/ui/button'
+import { asList, formatINR } from '@/lib/utils'
 import { UniversityGrid, type UniversityCardData } from './university-grid'
 
 export const revalidate = 60
@@ -34,6 +37,9 @@ export default async function UniversitiesPage() {
     },
   })
 
+  const [ranks, board] = await Promise.all([getSponsoredRanks(), getSlotBoard()])
+  const fromPrice = board.length ? Math.min(...board.map((s) => s.price)) : null
+
   const uniq = <T,>(xs: T[]) => [...new Set(xs)]
 
   // `approvals` is a Json column, so it arrives as `unknown` — narrow it before
@@ -45,6 +51,7 @@ export default async function UniversitiesPage() {
     shortName: u.shortName,
     city: u.city,
     state: u.state,
+    sponsoredRank: ranks.get(u.id) ?? null,
     area: u.area,
     estYear: u.estYear,
     rating: u.rating,
@@ -92,6 +99,23 @@ export default async function UniversitiesPage() {
 
       <section className="container py-8 lg:py-10">
         <UniversityGrid universities={universities} />
+
+        {fromPrice !== null && (
+          <aside className="card-base mt-10 flex flex-col items-start gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-600 dark:bg-amber-500/15">
+              <Trophy aria-hidden className="h-6 w-6" />
+            </span>
+            <div className="flex-1">
+              <h2 className="text-base font-extrabold">Do you run a university?</h2>
+              <p className="mt-1 text-[13px] text-muted-foreground">
+                Show it at the top of this page, from {formatINR(toRupees(fromPrice))}.
+              </p>
+            </div>
+            <Link href="/for-universities#top-listing" className={buttonVariants({ variant: 'primary' })}>
+              See positions and prices
+            </Link>
+          </aside>
+        )}
       </section>
     </>
   )

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import {
-  Clock, GraduationCap, CheckCircle2, FileEdit, XCircle, Sparkles, Plus, ArrowRight, Hourglass,
+  Clock, Trophy, GraduationCap, CheckCircle2, FileEdit, XCircle, Sparkles, Plus, ArrowRight, Hourglass,
 } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { requirePartner } from '@/lib/auth'
@@ -149,6 +149,15 @@ export default async function PartnerOverviewPage() {
           )
         })}
       </div>
+
+      <Link href="/partner/promote" className="card-base card-hover flex items-center gap-3 p-4">
+        <Trophy className="h-5 w-5 shrink-0 text-amber-500" />
+        <div className="flex-1">
+          <p className="text-[14px] font-bold">Get listed at the top</p>
+          <p className="text-[12.5px] text-muted-foreground">Book a sponsored position on the Universities page</p>
+        </div>
+        <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
+      </Link>
 
       {total === 0 ? (
         <div className="card-base holo-ring flex flex-col items-center gap-3 px-6 py-14 text-center">

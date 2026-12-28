@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { TiltCard } from '@/components/fx/tilt-card'
 import { Reveal } from '@/components/fx/reveal'
+import { SponsoredBanner } from './sponsored-banner'
 import { COURSE_LEVELS, COURSE_MODES, STREAMS, DURATION_BUCKETS } from '@/lib/constants'
 import { changeLocation, locationOptions, matchesLocation, matchesSearch, type LocationFilter } from '@/lib/location-filter'
 import { cn, formatCount } from '@/lib/utils'
@@ -22,6 +23,8 @@ export type UniversityCardData = {
   city: string
   state: string
   area: string | null
+  /** Paid position on this page, or null when not sponsored. */
+  sponsoredRank: number | null
   estYear: number
   rating: number
   reviews: number
@@ -109,6 +112,12 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
     else if (f.sort === 'name') sorted.sort((a, b) => a.name.localeCompare(b.name))
     return sorted
   }, [f, universities])
+
+  // Paid positions stay on top in any sort order, but still obey the filters.
+  const sponsored = results
+    .filter((u) => u.sponsoredRank !== null)
+    .sort((a, b) => a.sponsoredRank! - b.sponsoredRank!)
+  const organic = results.filter((u) => u.sponsoredRank === null)
 
   const activeCount =
     (f.stream ? 1 : 0) + (f.level ? 1 : 0) + (f.mode ? 1 : 0) + (f.duration ? 1 : 0) +
@@ -219,8 +228,14 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
           </Button>
         </div>
       ) : (
+        <>
+        {sponsored.length > 0 && (
+          <div className="mb-5 space-y-4">
+            {sponsored.map((u) => <SponsoredBanner key={u.id} u={u} />)}
+          </div>
+        )}
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {results.map((u, i) => {
+          {organic.map((u, i) => {
             const hue = [...u.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
             return (
               <Reveal key={u.id} delay={Math.min(i, 8) * 55}>
@@ -298,6 +313,7 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
             )
           })}
         </div>
+        </>
       )}
       </div>
     </div>

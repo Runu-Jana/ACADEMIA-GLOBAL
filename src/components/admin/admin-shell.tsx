@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import {
   LayoutDashboard,
+  Trophy,
   GraduationCap,
   Layers3,
   FolderUp,
@@ -120,6 +121,7 @@ const NAV: {
   { href: '/admin/certificates', label: 'Certificates', icon: Award },
   { href: '/admin/partners', label: 'Partner Requests', icon: Inbox },
   { href: '/admin/universities', label: 'Universities', icon: Building2 },
+  { href: '/admin/top-listings', label: 'Top Listings', icon: Trophy },
   { href: '/admin/directory', label: 'Directory Import', icon: Import, exact: true },
   { href: '/admin/directory/sync', label: 'Catalogue Sync', icon: RefreshCw },
   { href: '/admin/shop', label: 'Shop Products', icon: ShoppingBag, exact: true },
