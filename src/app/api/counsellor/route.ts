@@ -3,13 +3,18 @@ import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
+import { liveCourses } from '@/lib/visibility'
 import { readJson } from '@/app/api/admin/_lib/guard'
+import { requestLiveAgent } from '@/lib/live-agent'
+import { enforceRateLimit, MINUTE } from '@/lib/rate-limit'
 import {
   parseIntent,
   relaxationLadder,
   composeReply,
+  detectAgentRequest,
   INTRO_REPLY,
   CLARIFY_REPLY,
+  HANDOFF_REPLY,
   type Constraint,
 } from './_lib/recommend'
 
@@ -21,6 +26,9 @@ const schema = z.object({
     .trim()
     .min(1, 'Type a question first')
     .max(500, 'That message is a bit long — try a shorter question'),
+  // The chat passes the lead it captured up front (anonymous visitors), so an
+  // in-message "talk to a human" can raise the handoff without a round-trip.
+  leadId: z.string().trim().max(40).optional(),
 })
 
 const courseSelect = {
@@ -48,6 +56,9 @@ function whereFor(c: Constraint): Prisma.CourseWhereInput {
 }
 
 export async function POST(req: Request) {
+  const limited = enforceRateLimit(req, 'counsellor', 30, 5 * MINUTE)
+  if (limited) return limited
+
   const parsed = schema.safeParse(await readJson(req))
   if (!parsed.success) {
     return NextResponse.json(
@@ -56,8 +67,25 @@ export async function POST(req: Request) {
     )
   }
 
-  const { message } = parsed.data
+  const { message, leadId } = parsed.data
   const user = await getCurrentUser()
+
+  // Explicit "talk to a human" typed into the chat → raise the handoff and
+  // confirm, instead of trying to recommend courses. Needs a lead to attach to
+  // (the anonymous chat always has one; a signed-in visitor gets one created).
+  if (detectAgentRequest(message)) {
+    const handoff = await requestLiveAgent({
+      leadId,
+      user: user ? { id: user.id, name: user.name, email: user.email, phone: user.phone } : null,
+      message,
+    })
+    if (handoff.ok) {
+      return NextResponse.json({ reply: HANDOFF_REPLY, courses: [], handoff: true, persisted: Boolean(user) })
+    }
+    // No details on file yet (anonymous, pre-capture) — ask the UI to collect them.
+    return NextResponse.json({ reply: HANDOFF_REPLY, courses: [], needContact: true, persisted: false })
+  }
+
   const intent = parseIntent(message)
 
   const budgetLed = intent.cheapFirst || intent.maxFee !== null
@@ -67,7 +95,7 @@ export async function POST(req: Request) {
   const limit = budgetLed ? 4 : 3
 
   const findCourses = (where: Prisma.CourseWhereInput) =>
-    prisma.course.findMany({ where, orderBy, take: limit, select: courseSelect })
+    prisma.course.findMany({ where: liveCourses(where), orderBy, take: limit, select: courseSelect })
 
   let courses: Awaited<ReturnType<typeof findCourses>> = []
   let dropped: string[] = []
@@ -102,6 +130,8 @@ export async function POST(req: Request) {
     const now = Date.now()
     await prisma.$transaction([
       prisma.chatMessage.create({
+        // courseId omitted → null: this is the recommender thread, kept
+        // distinct from the per-course AI tutor's messages.
         data: { userId: user.id, role: 'user', content: message, createdAt: new Date(now) },
       }),
       prisma.chatMessage.create({
@@ -119,6 +149,9 @@ export async function DELETE() {
   const user = await getCurrentUser()
   if (!user) return NextResponse.json({ ok: true, cleared: 0 })
 
-  const { count } = await prisma.chatMessage.deleteMany({ where: { userId: user.id } })
+  // Only the recommender thread (courseId:null) — never the tutor threads.
+  const { count } = await prisma.chatMessage.deleteMany({
+    where: { userId: user.id, courseId: null },
+  })
   return NextResponse.json({ ok: true, cleared: count })
 }

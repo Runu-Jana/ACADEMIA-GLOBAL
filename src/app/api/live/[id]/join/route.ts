@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
+import { SITE_URL } from '@/lib/site-url'
 
 /**
  * The only way into a live class.
@@ -23,7 +24,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const user = await getCurrentUser()
   if (!user) {
     return NextResponse.redirect(
-      new URL(`/login?next=${encodeURIComponent('/dashboard/live')}`, process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'),
+      new URL(`/login?next=${encodeURIComponent('/dashboard/live')}`, SITE_URL),
     )
   }
 
@@ -41,8 +42,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!liveClass) return notFound()
 
   if (user.role !== 'ADMIN') {
-    const enrolled = await prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId: user.id, courseId: liveClass.courseId } },
+    const enrolled = await prisma.enrollment.findFirst({
+    where: { userId: user.id, courseId: liveClass.courseId },
+    orderBy: { enrolledAt: 'desc' },
       select: { id: true },
     })
     if (!enrolled) return notFound()

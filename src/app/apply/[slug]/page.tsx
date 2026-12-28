@@ -2,6 +2,8 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
+import { isCourseLive } from '@/lib/visibility'
+import { paymentsConfigured } from '@/lib/payments/razorpay'
 import { ApplyWizard, type WizardCourse } from './apply-wizard'
 import { asList } from '@/lib/utils'
 
@@ -64,19 +66,23 @@ export default async function ApplyPage({ params }: PageProps) {
       examMode: true,
       eligibility: true,
       skills: true,
-      university: { select: { name: true } },
+      reviewStatus: true,
+      source: true,
+      university: { select: { name: true, partnerStatus: true } },
     },
   })
-  if (!course) notFound()
+  // Can't apply to a course students can't see (unpublished / non-active partner).
+  if (!course || !isCourseLive(course)) notFound()
 
   const [application, enrollment] = await Promise.all([
     prisma.application.findUnique({
       where: { userId_courseId: { userId: user.id, courseId: course.id } },
       select: { step: true, status: true, personal: true, education: true },
     }),
-    prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId: user.id, courseId: course.id } },
-      select: { id: true },
+    prisma.enrollment.findFirst({
+      where: { userId: user.id, courseId: course.id },
+      orderBy: { enrolledAt: 'desc' },
+      select: { id: true, status: true },
     }),
   ])
 
@@ -106,7 +112,9 @@ export default async function ApplyPage({ params }: PageProps) {
       course={wizardCourse}
       initialStep={application?.step ?? 1}
       alreadyEnrolled={!!enrollment}
+      enrolledCompleted={enrollment?.status === 'COMPLETED'}
       alreadySubmitted={(application?.status ?? 'DRAFT') !== 'DRAFT'}
+      paymentsLive={paymentsConfigured()}
       initialPersonal={{
         // Step 1 is prefilled from the account, then overridden by any draft.
         fullName: preferSaved(savedPersonal.fullName, user.name),

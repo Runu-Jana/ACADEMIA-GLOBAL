@@ -1,13 +1,20 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
+import { getTranslations } from 'next-intl/server'
 import {
-  ChevronRight, ChevronDown, Clock, Monitor, ShieldCheck, Sparkles, Check, Download,
+  ChevronRight, ChevronDown, Clock, Monitor, ShieldCheck, Sparkles, Check,
   PlayCircle, FileText, Radio, Award, Briefcase, GraduationCap, MapPin, Users, CalendarDays,
-  BadgeCheck, Wallet, MessageSquare, ArrowRight, BookOpen,
+  BadgeCheck, Wallet, MessageSquare, ArrowRight, BookOpen, Info,
 } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUser } from '@/lib/auth'
+import { isCourseLive, isCourseListed, isDirectoryCourse, listedCourses } from '@/lib/visibility'
+import { LeadForm } from '@/components/lead/lead-form'
+import { BrochureGate } from '@/components/course/brochure-gate'
 import { CourseCard } from '@/components/course/course-card'
+import { JsonLd } from '@/components/seo/json-ld'
+import { courseLd, breadcrumbLd } from '@/lib/seo'
 import { UniversityMark } from '@/components/course/course-thumb'
 import { Badge } from '@/components/ui/badge'
 import { Stars } from '@/components/ui/stars'
@@ -16,9 +23,10 @@ import { SectionTitle } from '@/components/ui/card'
 import { Aurora, GridPattern } from '@/components/fx/aurora'
 import { Reveal } from '@/components/fx/reveal'
 import { asList, cn, formatCount, formatDate, formatINR, initials } from '@/lib/utils'
-import { COURSE_LEVELS, COURSE_MODES, STREAMS } from '@/lib/constants'
 import { CourseTabs, type TabItem } from './course-tabs'
 import { CompareButton } from './compare-button'
+import { SaveButton } from '@/components/course/save-button'
+import { ReviewForm } from '@/components/course/review-form'
 
 const courseSelect = {
   id: true, slug: true, title: true, mode: true, stream: true, level: true,
@@ -32,9 +40,6 @@ const LESSON_META: Record<string, { icon: React.ElementType; label: string; tone
   READING: { icon: FileText, label: 'Reading', tone: 'text-accent-green' },
   LIVE: { icon: Radio, label: 'Live Class', tone: 'text-accent-pink' },
 }
-
-const labelOf = (list: readonly { value: string; label: string }[], value: string) =>
-  list.find((o) => o.value === value)?.label ?? value
 
 function minutesLabel(total: number) {
   const h = Math.floor(total / 60)
@@ -67,7 +72,7 @@ function getCourse(slug: string) {
         take: 8,
         select: {
           id: true, rating: true, body: true, createdAt: true,
-          user: { select: { name: true } },
+          user: { select: { id: true, name: true } },
         },
       },
     },
@@ -121,12 +126,57 @@ function Fact({
   value: string
 }) {
   return (
-    <div className="glass rounded-xl px-3 py-2.5">
-      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/70">
+    // These tiles always sit on the dark hero, so they use a fixed dark-glass
+    // rather than `.glass` (which turns near-white in light mode and left the
+    // white text unreadable). Theme-independent by design.
+    <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2.5 backdrop-blur-md">
+      <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-white/75">
         <Icon aria-hidden className="h-3 w-3" />
         {label}
       </span>
       <span className="mt-1 block truncate text-sm font-extrabold text-white">{value}</span>
+    </div>
+  )
+}
+
+/** The rail shown for a DIRECTORY (non-partner) course: a not-affiliated notice
+ *  and a lead form. A counsellor follows up to guide the student — we do NOT
+ *  recommend similar courses at other universities here. */
+async function DirectoryRail({
+  universityName,
+  courseId,
+  defaults,
+}: {
+  universityName: string
+  courseId: string
+  defaults?: { name: string; email: string; phone?: string }
+}) {
+  const t = await getTranslations('courses')
+  return (
+    <div className="space-y-4">
+      <div className="card-base holo-ring overflow-hidden">
+        <div className="border-b border-border bg-amber-50/70 p-4 dark:bg-amber-500/10">
+          <Badge tone="warning">
+            <Info className="h-3 w-3" />
+            {t('detail.directoryBadge')}
+          </Badge>
+          <p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">
+            {t.rich('detail.notAffiliated', {
+              university: universityName,
+              b: (chunks) => <strong className="text-foreground">{chunks}</strong>,
+            })}
+          </p>
+        </div>
+        <div className="p-4">
+          <h3 className="mb-2.5 text-[14px] font-bold">{t('detail.requestHelp')}</h3>
+          <LeadForm
+            source="directory"
+            interestedCourseId={courseId}
+            defaults={defaults}
+            submitLabel={t('detail.requestCallback')}
+          />
+        </div>
+      </div>
     </div>
   )
 }
@@ -164,8 +214,60 @@ export default async function CourseDetailPage({
   const course = await getCourse(slug)
   if (!course) notFound()
 
+  const listed = isCourseListed(course)
+  const directory = isDirectoryCourse(course)
+  // Shown to admins/partners viewing something not yet publicly listed.
+  const preview = !listed
+
+  // Fetched once and reused: preview auth, the pre-filled lead form, the brochure
+  // gate, and the enrolment-gated review form all need to know who is looking.
+  const me = await getCurrentUser()
+
+  // Not publicly listed → only an admin or the owning partner may preview it, so
+  // a reviewer sees exactly what will publish. The viewer is reused to pre-fill
+  // the lead form on a directory listing.
+  const viewer = !listed || directory ? me : null
+  if (!listed) {
+    const canPreview =
+      viewer?.role === 'ADMIN' ||
+      (viewer?.role === 'PARTNER' && viewer.universityId === course.universityId)
+    if (!canPreview) notFound()
+  }
+
+  // Browsing the catalogue is public, but opening a programme's page requires an
+  // account: a signed-out visitor is sent to sign up and returned here afterward.
+  if (!me) {
+    redirect(`/signup?next=${encodeURIComponent(`/courses/${slug}`)}`)
+  }
+
+  const leadDefaults = viewer
+    ? { name: viewer.name, email: viewer.email, phone: viewer.phone ?? undefined }
+    : undefined
+
+  const signedIn = Boolean(me)
+
+  // A learner may review a course they are enrolled in — one review each, shown
+  // pre-filled for editing. Both reads are skipped entirely for a signed-out visitor.
+  const [myEnrollment, myReview] = me
+    ? await Promise.all([
+        prisma.enrollment.findFirst({
+    where: { userId: me.id, courseId: course.id },
+    orderBy: { enrolledAt: 'desc' },
+          select: { id: true },
+        }),
+        prisma.review.findUnique({
+          where: { userId_courseId: { userId: me.id, courseId: course.id } },
+          select: { rating: true, body: true },
+        }),
+      ])
+    : [null, null]
+  const canReview = Boolean(myEnrollment)
+
+  // "Keep exploring" stays WITHIN the same university — we never recommend
+  // similar courses at a different university while a student is deciding to
+  // apply, so we don't pull their interest away to a competitor's programme.
   const related = await prisma.course.findMany({
-    where: { stream: course.stream, id: { not: course.id } },
+    where: listedCourses({ universityId: course.universityId, id: { not: course.id } }),
     select: courseSelect,
     orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
     take: 4,
@@ -177,12 +279,13 @@ export default async function CourseDetailPage({
   const approvals = asList(course.university.approvals)
   const syllabus = course.materials[0]
 
-  const modeLabel = labelOf(COURSE_MODES, course.mode)
-  const levelLabel = labelOf(COURSE_LEVELS, course.level)
-  const streamLabel = labelOf(STREAMS, course.stream)
+  const t = await getTranslations('courses')
+  const modeLabel = t(`mode.${course.mode}`)
+  const levelLabel = t(`level.${course.level}`)
+  const streamLabel = t(`stream.${course.stream}`)
 
   const years = course.durationYears
-  const durationLabel = `${years} ${years === 1 ? 'Year' : 'Years'}`
+  const durationLabel = t('detail.durationValue', { years })
   const totalFee = Math.round(course.feePerYear * years)
   const months = Math.max(1, Math.round(years * 12))
   const emi = Math.round(totalFee / months)
@@ -191,7 +294,7 @@ export default async function CourseDetailPage({
   const instalments = Array.from({ length: Math.ceil(years) }, (_, i) => {
     const share = Math.min(1, years - i)
     return {
-      label: `Year ${i + 1}`,
+      n: i + 1,
       months: Math.round(share * 12),
       amount: Math.round(course.feePerYear * share),
     }
@@ -206,18 +309,18 @@ export default async function CourseDetailPage({
   const tabs: TabItem[] = [
     {
       id: 'overview',
-      label: 'Overview',
+      label: t('detail.tab.overview'),
       content: (
         <div className="space-y-5">
-          <Panel title="About this Program">
+          <Panel title={t('detail.panelAbout')}>
             <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
               {course.about}
             </p>
             <dl className="mt-5 grid gap-3 sm:grid-cols-3">
               {[
-                { label: 'Modules', value: String(course.modules.length) },
-                { label: 'Lessons', value: String(lessonCount) },
-                { label: 'Learning Hours', value: minutesLabel(totalMinutes) },
+                { label: t('detail.statModules'), value: String(course.modules.length) },
+                { label: t('detail.statLessons'), value: String(lessonCount) },
+                { label: t('detail.statHours'), value: minutesLabel(totalMinutes) },
               ].map((s) => (
                 <div key={s.label} className="rounded-xl border border-border bg-muted/40 p-3.5">
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -231,7 +334,7 @@ export default async function CourseDetailPage({
             </dl>
           </Panel>
 
-          <Panel title="Key Highlights">
+          <Panel title={t('detail.panelHighlights')}>
             <ul className="grid gap-2.5 sm:grid-cols-2">
               {highlights.map((h) => (
                 <li
@@ -250,7 +353,7 @@ export default async function CourseDetailPage({
             </ul>
           </Panel>
 
-          <Panel title="Skills You Will Learn">
+          <Panel title={t('detail.panelSkills')}>
             <div className="flex flex-wrap gap-2">
               {skills.map((s) => (
                 <span
@@ -272,12 +375,15 @@ export default async function CourseDetailPage({
     },
     {
       id: 'syllabus',
-      label: 'Syllabus',
+      label: t('detail.tab.syllabus'),
       content: (
         <div className="space-y-2.5">
           <p className="text-[13px] text-muted-foreground">
-            {course.modules.length} modules · {lessonCount} lessons ·{' '}
-            {minutesLabel(totalMinutes)} of content
+            {t('detail.syllabusSummary', {
+              modules: String(course.modules.length),
+              lessons: String(lessonCount),
+              content: minutesLabel(totalMinutes),
+            })}
           </p>
 
           {course.modules.map((m, i) => {
@@ -300,7 +406,7 @@ export default async function CourseDetailPage({
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold leading-snug">{m.title}</span>
                     <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                      {m.lessons.length} {m.lessons.length === 1 ? 'lesson' : 'lessons'}
+                      {t('detail.lessonsCount', { count: m.lessons.length })}
                       {mins > 0 && ` · ${minutesLabel(mins)}`}
                     </span>
                   </span>
@@ -314,6 +420,7 @@ export default async function CourseDetailPage({
                   <ul className="border-t border-border">
                     {m.lessons.map((l) => {
                       const meta = LESSON_META[l.type] ?? LESSON_META.VIDEO
+                      const typeKey = LESSON_META[l.type] ? l.type : 'VIDEO'
                       const Icon = meta.icon
 
                       return (
@@ -325,7 +432,7 @@ export default async function CourseDetailPage({
                           <span className="min-w-0 flex-1 text-[13px] font-medium leading-snug">
                             {l.title}
                           </span>
-                          <span className="chip hidden shrink-0 sm:inline-flex">{meta.label}</span>
+                          <span className="chip hidden shrink-0 sm:inline-flex">{t(`detail.lessonType.${typeKey}`)}</span>
                           <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
                             {l.durationMin} min
                           </span>
@@ -340,7 +447,7 @@ export default async function CourseDetailPage({
 
           {course.modules.length === 0 && (
             <p className="card-base p-6 text-center text-sm text-muted-foreground">
-              The detailed curriculum for this program is being finalised.
+              {t('detail.curriculumSoon')}
             </p>
           )}
         </div>
@@ -348,28 +455,28 @@ export default async function CourseDetailPage({
     },
     {
       id: 'fees',
-      label: 'Fees',
+      label: t('detail.tab.fees'),
       content: (
         <div className="space-y-5">
-          <Panel title="Fee Structure">
+          <Panel title={t('detail.panelFeeStructure')}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[340px] text-sm">
-                <caption className="sr-only">Year-wise fee breakdown for {course.title}</caption>
+                <caption className="sr-only">{t('detail.feeCaption', { title: course.title })}</caption>
                 <thead>
                   <tr className="border-b border-border text-left text-[10px] uppercase tracking-wider text-muted-foreground">
-                    <th scope="col" className="py-2.5 font-bold">Instalment</th>
-                    <th scope="col" className="py-2.5 font-bold">Period</th>
-                    <th scope="col" className="py-2.5 text-right font-bold">Amount</th>
+                    <th scope="col" className="py-2.5 font-bold">{t('detail.colInstalment')}</th>
+                    <th scope="col" className="py-2.5 font-bold">{t('detail.colPeriod')}</th>
+                    <th scope="col" className="py-2.5 text-right font-bold">{t('detail.colAmount')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {instalments.map((row) => (
-                    <tr key={row.label} className="border-b border-border/60">
+                    <tr key={row.n} className="border-b border-border/60">
                       <th scope="row" className="py-3 text-left text-[13px] font-bold">
-                        {row.label}
+                        {t('detail.yearLabel', { n: row.n })}
                       </th>
                       <td className="py-3 text-[13px] text-muted-foreground">
-                        {row.months} months
+                        {t('detail.monthsValue', { months: row.months })}
                       </td>
                       <td className="py-3 text-right text-[13px] font-bold tabular-nums">
                         {formatINR(row.amount)}
@@ -380,7 +487,7 @@ export default async function CourseDetailPage({
                 <tfoot>
                   <tr>
                     <th scope="row" className="py-3.5 text-left text-sm font-extrabold" colSpan={2}>
-                      Total Program Fee
+                      {t('detail.totalProgramFee')}
                     </th>
                     <td className="py-3.5 text-right text-base font-extrabold tabular-nums text-primary-700 dark:text-primary-300">
                       {formatINR(totalFee)}
@@ -392,26 +499,26 @@ export default async function CourseDetailPage({
 
             <div className="mt-4 flex items-start gap-3 rounded-xl border border-primary-100 bg-primary-50/60 p-3.5 dark:border-primary-500/25 dark:bg-primary-500/10">
               <Wallet aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-600 dark:text-primary-300" />
-              <p className="text-[13px] leading-relaxed">
-                <strong className="font-extrabold">EMI from {formatINR(emi)}/month</strong>{' '}
-                <span className="text-muted-foreground">
-                  over {months} months at 0% interest. Scholarships of up to{' '}
-                  {course.discountPct > 0 ? `${course.discountPct}%` : '20%'} are available for
-                  eligible students, defence personnel and differently-abled applicants.
-                </span>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">
+                {t.rich('detail.emiNote', {
+                  emi: formatINR(emi),
+                  months: String(months),
+                  pct: course.discountPct > 0 ? `${course.discountPct}%` : '20%',
+                  b: (chunks) => <strong className="font-extrabold text-foreground">{chunks}</strong>,
+                })}
               </p>
             </div>
           </Panel>
 
-          <Panel title="What the Fee Covers">
+          <Panel title={t('detail.panelFeeCovers')}>
             <ul className="grid gap-2.5 sm:grid-cols-2">
               {[
-                'Full digital course material & e-library access',
-                'Recorded lectures available lifetime',
-                course.hasLiveClass ? 'Live interactive classes with faculty' : 'Self-paced learning modules',
-                'Online proctored examinations',
-                'Degree certificate & marksheets',
-                course.hasPlacement ? 'Placement assistance & career support' : 'Academic mentoring',
+                t('detail.feeCover.material'),
+                t('detail.feeCover.recorded'),
+                course.hasLiveClass ? t('detail.feeCover.live') : t('detail.feeCover.selfPaced'),
+                t('detail.feeCover.proctored'),
+                t('detail.feeCover.certificate'),
+                course.hasPlacement ? t('detail.feeCover.placement') : t('detail.feeCover.mentoring'),
               ].map((item) => (
                 <li key={item} className="flex items-start gap-2.5 text-[13px]">
                   <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-accent-green" />
@@ -425,10 +532,10 @@ export default async function CourseDetailPage({
     },
     {
       id: 'eligibility',
-      label: 'Eligibility',
+      label: t('detail.tab.eligibility'),
       content: (
         <div className="space-y-5">
-          <Panel title="Who Can Apply">
+          <Panel title={t('detail.panelWhoCanApply')}>
             <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
               <GraduationCap aria-hidden className="mt-0.5 h-5 w-5 shrink-0 text-primary-600" />
               <p className="text-pretty text-sm font-semibold leading-relaxed">
@@ -438,10 +545,10 @@ export default async function CourseDetailPage({
 
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               {[
-                { label: 'Programme Level', value: levelLabel },
-                { label: 'Delivery Mode', value: modeLabel },
-                { label: 'Examination Mode', value: course.examMode },
-                { label: 'Programme Duration', value: durationLabel },
+                { label: t('detail.labelLevel'), value: levelLabel },
+                { label: t('detail.labelMode'), value: modeLabel },
+                { label: t('detail.labelExamMode'), value: course.examMode },
+                { label: t('detail.labelDuration'), value: durationLabel },
               ].map((row) => (
                 <div key={row.label} className="rounded-xl border border-border p-3.5">
                   <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -453,15 +560,15 @@ export default async function CourseDetailPage({
             </dl>
           </Panel>
 
-          <Panel title="Documents Required">
+          <Panel title={t('detail.panelDocuments')}>
             <ul className="grid gap-2.5 sm:grid-cols-2">
               {[
-                'Class 10 marksheet & certificate',
-                'Class 12 marksheet & certificate',
-                'Graduation marksheet (for PG programs)',
-                'Government photo ID (Aadhaar / Passport)',
-                'Passport-size photograph',
-                'Category or reservation certificate, if applicable',
+                t('detail.doc.class10'),
+                t('detail.doc.class12'),
+                t('detail.doc.graduation'),
+                t('detail.doc.govtId'),
+                t('detail.doc.photo'),
+                t('detail.doc.category'),
               ].map((doc) => (
                 <li key={doc} className="flex items-start gap-2.5 text-[13px]">
                   <FileText aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
@@ -475,9 +582,9 @@ export default async function CourseDetailPage({
     },
     {
       id: 'university',
-      label: 'University',
+      label: t('detail.tab.university'),
       content: (
-        <Panel title="About the University">
+        <Panel title={t('detail.panelAboutUniversity')}>
           <div className="flex items-start gap-4">
             <UniversityMark name={course.university.name} size={56} />
             <div className="min-w-0">
@@ -489,7 +596,7 @@ export default async function CourseDetailPage({
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <CalendarDays aria-hidden className="h-3 w-3" />
-                  Est. {course.university.estYear}
+                  {t('detail.est', { year: String(course.university.estYear) })}
                 </span>
               </p>
               <Stars
@@ -515,10 +622,10 @@ export default async function CourseDetailPage({
 
           <dl className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { icon: CalendarDays, label: 'Established', value: String(course.university.estYear) },
-              { icon: BookOpen, label: 'Programs', value: `${course.university.programs}+` },
-              { icon: Users, label: 'Students', value: formatCount(course.university.students) },
-              { icon: Award, label: 'NAAC Grade', value: course.university.naacGrade ?? '—' },
+              { icon: CalendarDays, label: t('detail.statEstablished'), value: String(course.university.estYear) },
+              { icon: BookOpen, label: t('detail.statPrograms'), value: `${course.university.programs}+` },
+              { icon: Users, label: t('detail.statStudents'), value: formatCount(course.university.students) },
+              { icon: Award, label: t('detail.statNaac'), value: course.university.naacGrade ?? '—' },
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-border bg-muted/40 p-3">
                 <dt className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
@@ -534,7 +641,7 @@ export default async function CourseDetailPage({
             href={`/universities/${course.university.slug}`}
             className={buttonVariants({ variant: 'outline', size: 'sm', className: 'mt-5' })}
           >
-            View Full University Profile
+            {t('detail.viewUniversityProfile')}
             <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </Panel>
@@ -542,10 +649,10 @@ export default async function CourseDetailPage({
     },
     {
       id: 'placements',
-      label: 'Placements',
+      label: t('detail.tab.placements'),
       content: (
         <div className="space-y-5">
-          <Panel title="Top Recruiters">
+          <Panel title={t('detail.panelRecruiters')}>
             {recruiters.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {recruiters.map((r) => (
@@ -563,20 +670,20 @@ export default async function CourseDetailPage({
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">
-                Recruiter details for this program will be published shortly.
+                {t('detail.recruitersSoon')}
               </p>
             )}
           </Panel>
 
-          <Panel title="Career Support">
+          <Panel title={t('detail.panelCareerSupport')}>
             <ul className="grid gap-2.5 sm:grid-cols-2">
               {[
-                'Dedicated placement cell & job portal access',
-                'Resume building and LinkedIn profile reviews',
-                'Mock interviews with industry mentors',
-                'Soft-skills and aptitude training',
-                'Virtual job fairs and hiring drives',
-                'Internship referrals during the program',
+                t('detail.career.placementCell'),
+                t('detail.career.resume'),
+                t('detail.career.mockInterviews'),
+                t('detail.career.softSkills'),
+                t('detail.career.jobFairs'),
+                t('detail.career.internships'),
               ].map((item) => (
                 <li
                   key={item}
@@ -593,9 +700,9 @@ export default async function CourseDetailPage({
     },
     {
       id: 'reviews',
-      label: 'Reviews',
+      label: t('detail.tab.reviews'),
       content: (
-        <Panel title={`Student Reviews (${course.reviews.toLocaleString('en-IN')})`}>
+        <Panel title={t('detail.studentReviews', { count: course.reviews.toLocaleString('en-IN') })}>
           <div className="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-muted/40 p-4">
             <div className="text-center">
               <span className="block text-3xl font-extrabold leading-none text-primary-700 dark:text-primary-300">
@@ -604,13 +711,33 @@ export default async function CourseDetailPage({
               <Stars rating={course.rating} showValue={false} className="mt-1.5" />
             </div>
             <p className="text-[13px] text-muted-foreground">
-              Based on{' '}
-              <strong className="font-bold text-foreground">
-                {course.reviews.toLocaleString('en-IN')}
-              </strong>{' '}
-              verified learner ratings for this program.
+              {t.rich('detail.basedOn', {
+                count: course.reviews.toLocaleString('en-IN'),
+                b: (chunks) => <strong className="font-bold text-foreground">{chunks}</strong>,
+              })}
             </p>
           </div>
+
+          {canReview ? (
+            <ReviewForm courseId={course.id} existing={myReview} />
+          ) : signedIn ? (
+            <p className="mb-5 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-[13px] text-muted-foreground">
+              {t('detail.reviewEnrol')}
+            </p>
+          ) : (
+            <p className="mb-5 rounded-xl border border-dashed border-border bg-muted/40 p-4 text-[13px] text-muted-foreground">
+              {t.rich('detail.reviewSignin', {
+                link: (chunks) => (
+                  <Link
+                    href={`/login?returnTo=${encodeURIComponent(`/courses/${course.slug}`)}`}
+                    className="font-bold text-primary-600 hover:underline"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
+            </p>
+          )}
 
           {course.courseReview.length > 0 ? (
             <ul className="space-y-3">
@@ -624,7 +751,14 @@ export default async function CourseDetailPage({
                       {initials(r.user.name)}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-bold">{r.user.name}</p>
+                      <p className="flex items-center gap-1.5 truncate text-[13px] font-bold">
+                        {r.user.name}
+                        {r.user.id === me?.id && (
+                          <span className="rounded-full bg-primary-100 px-1.5 py-0.5 text-[10px] font-bold text-primary-700 dark:bg-primary-500/20 dark:text-primary-300">
+                            {t('detail.you')}
+                          </span>
+                        )}
+                      </p>
                       <p className="text-[11px] text-muted-foreground">{formatDate(r.createdAt)}</p>
                     </div>
                     <Stars rating={r.rating} size={12} showValue={false} />
@@ -638,9 +772,9 @@ export default async function CourseDetailPage({
           ) : (
             <div className="flex flex-col items-center gap-2 py-8 text-center">
               <MessageSquare aria-hidden className="h-8 w-8 text-muted-foreground/50" />
-              <p className="text-sm font-semibold">No written reviews yet</p>
+              <p className="text-sm font-semibold">{t('detail.noReviews')}</p>
               <p className="text-[13px] text-muted-foreground">
-                Be the first to share your experience once you enrol.
+                {t('detail.beFirst')}
               </p>
             </div>
           )}
@@ -649,40 +783,43 @@ export default async function CourseDetailPage({
     },
     {
       id: 'faqs',
-      label: 'FAQs',
+      label: t('detail.tab.faqs'),
       content: (
         <div className="space-y-2.5">
           <Faq
-            q={`Is the ${course.title} degree UGC entitled and valid for government jobs?`}
-            a={
-              course.isUgcEntitled
-                ? `Yes. This program is offered by ${course.university.name}, whose online and distance degrees are UGC entitled. As per UGC guidelines, such degrees carry the same recognition as equivalent on-campus degrees and are accepted for government jobs, higher studies and PSU recruitment.`
-                : `This program is offered by ${course.university.name} and is recognised by employers across India. Please speak to a counsellor about the specific approvals that apply to your intended career path.`
-            }
+            q={t('detail.faq.ugcQ', { title: course.title })}
+            a={t(course.isUgcEntitled ? 'detail.faq.ugcAYes' : 'detail.faq.ugcANo', {
+              university: course.university.name,
+            })}
           />
           <Faq
-            q="How are the classes conducted?"
-            a={`Learning is delivered ${modeLabel.toLowerCase()} through the Academia Global platform. ${
-              course.hasLiveClass
-                ? 'You get live interactive sessions with faculty plus recorded lectures you can revisit any time,'
-                : 'You get self-paced recorded lectures you can revisit any time,'
-            } along with ${course.modules.length} modules of reading material, assignments and module quizzes. Examinations are conducted ${course.examMode.toLowerCase()}.`}
+            q={t('detail.faq.classesQ')}
+            a={t('detail.faq.classesA', {
+              mode: modeLabel.toLowerCase(),
+              delivery: t(course.hasLiveClass ? 'detail.faq.deliveryLive' : 'detail.faq.deliverySelf'),
+              modules: String(course.modules.length),
+              examMode: course.examMode.toLowerCase(),
+            })}
           />
           <Faq
-            q="What is the total fee and can I pay in instalments?"
-            a={`The program fee is ${formatINR(course.feePerYear)} per year, or ${formatINR(totalFee)} for the full ${durationLabel.toLowerCase()}. You can pay year by year, or opt for a no-cost EMI plan starting at approximately ${formatINR(emi)} per month over ${months} months. Scholarships are available for eligible candidates.`}
+            q={t('detail.faq.feeQ')}
+            a={t('detail.faq.feeA', {
+              perYear: formatINR(course.feePerYear),
+              total: formatINR(totalFee),
+              duration: durationLabel.toLowerCase(),
+              emi: formatINR(emi),
+              months: String(months),
+            })}
           />
           <Faq
-            q="What are the eligibility criteria?"
-            a={`${course.eligibility}. Candidates awaiting results may apply provisionally, and admission is confirmed once the final marksheet is submitted. There is no upper age limit for this program.`}
+            q={t('detail.faq.eligibilityQ')}
+            a={t('detail.faq.eligibilityA', { eligibility: course.eligibility })}
           />
           <Faq
-            q="Will I get placement assistance after completing the program?"
-            a={
-              course.hasPlacement
-                ? `Yes. Enrolled students get access to the placement cell, the job portal, resume and interview preparation, and virtual hiring drives with recruiters such as ${recruiters.slice(0, 3).join(', ') || 'leading Indian and global employers'}. Placement assistance is support for your job search — it is not a guaranteed job offer.`
-                : 'This program focuses on academic and skill outcomes rather than campus placement. You still get career counselling, resume reviews and access to the Academia Global alumni network.'
-            }
+            q={t('detail.faq.placementQ')}
+            a={t(course.hasPlacement ? 'detail.faq.placementAYes' : 'detail.faq.placementANo', {
+              recruiters: recruiters.slice(0, 3).join(', ') || t('detail.faq.recruitersFallback'),
+            })}
           />
         </div>
       ),
@@ -691,6 +828,22 @@ export default async function CourseDetailPage({
 
   return (
     <>
+      <JsonLd
+        data={[
+          courseLd(course),
+          breadcrumbLd([
+            { name: 'Home', path: '/' },
+            { name: 'Courses', path: '/courses' },
+            { name: course.title, path: `/courses/${course.slug}` },
+          ]),
+        ]}
+      />
+      {preview && (
+        <div className="border-b border-amber-300 bg-amber-100 px-4 py-2.5 text-center text-[12.5px] font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+          {t('detail.previewBanner', { status: course.reviewStatus })}
+        </div>
+      )}
+
       {/* ------------------------------------------------------------- hero */}
       <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-primary-950 via-primary-800 to-primary-600 text-white">
         <Aurora palette="holo" density={3} />
@@ -700,11 +853,11 @@ export default async function CourseDetailPage({
           <nav aria-label="Breadcrumb">
             <ol className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-white/70">
               <li>
-                <Link href="/" className="transition-colors hover:text-white">Home</Link>
+                <Link href="/" className="transition-colors hover:text-white">{t('home')}</Link>
               </li>
               <ChevronRight aria-hidden className="h-3 w-3" />
               <li>
-                <Link href="/courses" className="transition-colors hover:text-white">Courses</Link>
+                <Link href="/courses" className="transition-colors hover:text-white">{t('courses')}</Link>
               </li>
               <ChevronRight aria-hidden className="h-3 w-3" />
               <li aria-current="page" className="max-w-[16rem] truncate text-white sm:max-w-none">
@@ -717,14 +870,14 @@ export default async function CourseDetailPage({
             {course.isUgcEntitled && (
               <Badge tone="holo">
                 <ShieldCheck className="h-3 w-3" />
-                UGC Entitled
+                {t('detail.ugcEntitled')}
               </Badge>
             )}
             <span className="chip border-white/25 bg-white/10 text-white">{levelLabel}</span>
             <span className="chip border-white/25 bg-white/10 text-white">{streamLabel}</span>
             {course.discountPct > 0 && (
               <span className="rounded-full bg-accent-green px-2.5 py-0.5 text-[11px] font-bold leading-5 text-white">
-                {course.discountPct}% OFF
+                {t('detail.off', { pct: String(course.discountPct) })}
               </span>
             )}
           </div>
@@ -751,14 +904,14 @@ export default async function CourseDetailPage({
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-2.5 sm:max-w-2xl sm:grid-cols-4">
-            <Fact icon={Clock} label="Duration" value={durationLabel} />
-            <Fact icon={Monitor} label="Mode" value={modeLabel} />
+            <Fact icon={Clock} label={t('detail.factDuration')} value={durationLabel} />
+            <Fact icon={Monitor} label={t('detail.factMode')} value={modeLabel} />
             <Fact
               icon={ShieldCheck}
-              label="UGC"
-              value={course.isUgcEntitled ? 'Entitled' : 'Recognised'}
+              label={t('detail.factUgc')}
+              value={course.isUgcEntitled ? t('detail.ugcEntitledShort') : t('detail.ugcRecognised')}
             />
-            <Fact icon={Sparkles} label="AI Support" value="24/7 Mentor" />
+            <Fact icon={Sparkles} label={t('detail.factAiSupport')} value={t('detail.aiMentor')} />
           </div>
         </div>
       </section>
@@ -768,16 +921,23 @@ export default async function CourseDetailPage({
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_336px] xl:gap-8">
           {/* Rail first in the DOM so the price and CTA lead on mobile. */}
           <aside className="lg:order-2 lg:sticky lg:top-24">
+            {directory ? (
+              <DirectoryRail
+                universityName={course.university.name}
+                courseId={course.id}
+                defaults={leadDefaults}
+              />
+            ) : (
             <div className="card-base holo-ring overflow-hidden">
               <div className="border-b border-border bg-muted/40 p-5">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                  Program Fee
+                  {t('detail.programFee')}
                 </p>
                 <div className="mt-1.5 flex flex-wrap items-baseline gap-2">
                   <span className="text-3xl font-extrabold leading-none text-primary-700 dark:text-primary-300">
                     {formatINR(course.feePerYear)}
                   </span>
-                  <span className="text-xs font-semibold text-muted-foreground">/ year</span>
+                  <span className="text-xs font-semibold text-muted-foreground">{t('detail.perYear')}</span>
                 </div>
 
                 {course.originalFee && course.originalFee > course.feePerYear && (
@@ -786,20 +946,20 @@ export default async function CourseDetailPage({
                       {formatINR(course.originalFee)}
                     </span>
                     {course.discountPct > 0 && (
-                      <Badge tone="success">Save {course.discountPct}%</Badge>
+                      <Badge tone="success">{t('detail.save', { pct: String(course.discountPct) })}</Badge>
                     )}
                   </div>
                 )}
 
                 <dl className="mt-4 space-y-1.5 text-[13px]">
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">Total ({durationLabel})</dt>
+                    <dt className="text-muted-foreground">{t('detail.total', { duration: durationLabel })}</dt>
                     <dd className="font-extrabold tabular-nums">{formatINR(totalFee)}</dd>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">EMI from</dt>
+                    <dt className="text-muted-foreground">{t('detail.emiFrom')}</dt>
                     <dd className="font-extrabold tabular-nums text-accent-green">
-                      {formatINR(emi)}/mo
+                      {t('detail.emiPerMonth', { amount: formatINR(emi) })}
                     </dd>
                   </div>
                 </dl>
@@ -810,35 +970,38 @@ export default async function CourseDetailPage({
                   href={`/apply/${course.slug}`}
                   className={buttonVariants({ variant: 'holo', className: 'w-full' })}
                 >
-                  Apply Now
+                  {t('detail.applyNow')}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
 
-                {syllabus ? (
+                <BrochureGate
+                  slug={course.slug}
+                  courseId={course.id}
+                  courseTitle={course.title}
+                  signedIn={signedIn}
+                />
+
+                {syllabus && (
                   <a
                     href={`/api/materials/${syllabus.id}/download`}
                     download={syllabus.fileName}
-                    className={buttonVariants({ variant: 'outline', className: 'w-full' })}
+                    className="flex items-center justify-center gap-1.5 pt-0.5 text-[12px] font-semibold text-muted-foreground transition-colors hover:text-primary-600"
                   >
-                    <Download className="h-4 w-4" />
-                    Download Brochure
+                    <FileText className="h-3.5 w-3.5" />
+                    {t('detail.fullSyllabusPdf')}
                   </a>
-                ) : (
-                  <Button type="button" variant="outline" className="w-full" disabled>
-                    <Download className="h-4 w-4" />
-                    Brochure Coming Soon
-                  </Button>
                 )}
 
+                <SaveButton courseId={course.id} variant="chip" className="w-full justify-center" />
                 <CompareButton courseId={course.id} />
               </div>
 
               <ul className="space-y-2 border-t border-border bg-muted/30 p-5">
                 {[
-                  course.isUgcEntitled && 'UGC entitled degree',
-                  course.hasLiveClass && 'Live + recorded classes',
-                  course.hasPlacement && 'Placement assistance',
-                  'No-cost EMI available',
+                  course.isUgcEntitled && t('detail.includeUgc'),
+                  course.hasLiveClass && t('detail.includeLiveRecorded'),
+                  course.hasPlacement && t('detail.includePlacement'),
+                  t('detail.includeEmi'),
                 ]
                   .filter((v): v is string => typeof v === 'string')
                   .map((item) => (
@@ -849,6 +1012,7 @@ export default async function CourseDetailPage({
                   ))}
               </ul>
             </div>
+            )}
           </aside>
 
           <div className="min-w-0 lg:order-1">
@@ -861,15 +1025,15 @@ export default async function CourseDetailPage({
       {related.length > 0 && (
         <section className="container pb-12 pt-2">
           <SectionTitle
-            eyebrow="Keep exploring"
-            title="Related Courses"
-            sub={`More ${streamLabel} programs students shortlist alongside this one.`}
+            eyebrow={t('detail.keepExploring')}
+            title={t('detail.moreFrom', { university: course.university.shortName || course.university.name })}
+            sub={t('detail.otherProgrammes')}
             action={
               <Link
-                href={`/courses?stream=${course.stream}`}
+                href={`/universities/${course.university.slug}`}
                 className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
-                View All
+                {t('detail.viewUniversity')}
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }

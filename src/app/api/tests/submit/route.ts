@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
+import { notify } from '@/lib/notifications'
 
 const schema = z.object({
   testId: z.string().trim().min(1, 'Test is required'),
@@ -57,8 +58,9 @@ export async function POST(req: Request) {
   }
 
   // Ownership check — only enrolled learners can attempt a course's tests.
-  const enrollment = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId, courseId: test.module.courseId } },
+  const enrollment = await prisma.enrollment.findFirst({
+    where: { userId, courseId: test.module.courseId },
+    orderBy: { enrolledAt: 'desc' },
     select: { id: true },
   })
   if (!enrollment) {
@@ -87,6 +89,13 @@ export async function POST(req: Request) {
       answers,
     },
     select: { id: true, submittedAt: true },
+  })
+
+  await notify(userId, {
+    type: 'TEST',
+    title: passed ? `Passed: ${test.title}` : `Test graded: ${test.title}`,
+    body: `You scored ${score}/${totalMarks}${passed ? '.' : ` — ${test.passMarks} needed to pass.`}`,
+    url: `/dashboard/tests/${test.id}`,
   })
 
   return NextResponse.json({

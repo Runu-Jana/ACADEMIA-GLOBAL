@@ -16,10 +16,13 @@ import {
   BookOpen,
   Radio,
   GripVertical,
+  FileText,
+  Download,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input, Select } from '@/components/ui/field'
+import { Input, Textarea } from '@/components/ui/field'
+import { SelectMenu } from '@/components/ui/select-menu'
 import { LESSON_TYPES } from '@/lib/constants'
 import { cn } from '@/lib/utils'
 
@@ -28,6 +31,13 @@ export type LessonNode = {
   title: string
   type: string
   durationMin: number
+  description: string | null
+  contentUrl: string | null
+  transcript: string | null
+  streamUrl: string | null
+  downloadUrl: string | null
+  posterUrl: string | null
+  videoProvider: string | null
 }
 
 export type ModuleNode = {
@@ -197,6 +207,16 @@ export function ModuleEditor({
     router.refresh()
   }
 
+  async function updateLesson(id: string, patch: Record<string, string>) {
+    const data = await call(`/api/admin/lessons/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    })
+    if (!data) return false
+    router.refresh()
+    return true
+  }
+
   return (
     <section className="card-base p-4 sm:p-5" aria-labelledby="modules-heading">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -242,6 +262,7 @@ export function ModuleEditor({
             onAddLesson={addLesson}
             onDeleteLesson={deleteLesson}
             onMoveLesson={moveLesson}
+            onEditLesson={updateLesson}
           />
         ))}
       </ol>
@@ -282,6 +303,7 @@ function ModuleRow({
   onAddLesson,
   onDeleteLesson,
   onMoveLesson,
+  onEditLesson,
 }: {
   module: ModuleNode
   index: number
@@ -293,10 +315,12 @@ function ModuleRow({
   onAddLesson: (moduleId: string, title: string, type: string, durationMin: string) => Promise<boolean>
   onDeleteLesson: (moduleId: string, lesson: LessonNode) => void
   onMoveLesson: (moduleId: string, index: number, direction: -1 | 1) => void
+  onEditLesson: (id: string, patch: Record<string, string>) => Promise<boolean>
 }) {
   const [open, setOpen] = React.useState(false)
   const [editing, setEditing] = React.useState(false)
   const [draft, setDraft] = React.useState(m.title)
+  const [editLessonId, setEditLessonId] = React.useState<string | null>(null)
 
   const [lessonTitle, setLessonTitle] = React.useState('')
   const [lessonType, setLessonType] = React.useState<string>(LESSON_TYPES[0])
@@ -409,42 +433,63 @@ function ModuleRow({
             {m.lessons.map((l, li) => {
               const Icon = LESSON_ICON[l.type] ?? Video
               return (
-                <li
-                  key={l.id}
-                  className="flex items-center gap-2 rounded-lg border border-border bg-surface px-2.5 py-2"
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-primary-500" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{l.title}</span>
-                  <Badge tone="default" className="hidden shrink-0 sm:inline-flex">
-                    {l.type.toLowerCase()}
-                  </Badge>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
-                    {l.durationMin}m
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    <IconBtn
-                      label={`Move “${l.title}” up`}
-                      disabled={busy || li === 0}
-                      onClick={() => onMoveLesson(m.id, li, -1)}
-                    >
-                      <ChevronUp className="h-3 w-3" />
-                    </IconBtn>
-                    <IconBtn
-                      label={`Move “${l.title}” down`}
-                      disabled={busy || li === m.lessons.length - 1}
-                      onClick={() => onMoveLesson(m.id, li, 1)}
-                    >
-                      <ChevronDown className="h-3 w-3" />
-                    </IconBtn>
-                    <IconBtn
-                      label={`Delete “${l.title}”`}
-                      onClick={() => onDeleteLesson(m.id, l)}
-                      disabled={busy}
-                      danger
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </IconBtn>
-                  </span>
+                <li key={l.id} className="overflow-hidden rounded-lg border border-border bg-surface">
+                  <div className="flex items-center gap-2 px-2.5 py-2">
+                    <Icon className="h-3.5 w-3.5 shrink-0 text-primary-500" aria-hidden />
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{l.title}</span>
+                    {(l.contentUrl || l.streamUrl || l.transcript) && (
+                      <span className="hidden shrink-0 items-center gap-1 sm:flex" title="Content attached">
+                        {(l.contentUrl || l.streamUrl) && <Video className="h-3 w-3 text-emerald-500" aria-label="Video attached" />}
+                        {l.downloadUrl && <Download className="h-3 w-3 text-emerald-500" aria-label="Offline download available" />}
+                        {l.transcript && <FileText className="h-3 w-3 text-emerald-500" aria-label="Transcript attached" />}
+                      </span>
+                    )}
+                    <Badge tone="default" className="hidden shrink-0 sm:inline-flex">
+                      {l.type.toLowerCase()}
+                    </Badge>
+                    <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+                      {l.durationMin}m
+                    </span>
+                    <span className="flex shrink-0 items-center gap-1">
+                      <IconBtn
+                        label={`Edit content of “${l.title}”`}
+                        onClick={() => setEditLessonId((cur) => (cur === l.id ? null : l.id))}
+                        disabled={busy}
+                      >
+                        <Pencil className="h-3 w-3" />
+                      </IconBtn>
+                      <IconBtn
+                        label={`Move “${l.title}” up`}
+                        disabled={busy || li === 0}
+                        onClick={() => onMoveLesson(m.id, li, -1)}
+                      >
+                        <ChevronUp className="h-3 w-3" />
+                      </IconBtn>
+                      <IconBtn
+                        label={`Move “${l.title}” down`}
+                        disabled={busy || li === m.lessons.length - 1}
+                        onClick={() => onMoveLesson(m.id, li, 1)}
+                      >
+                        <ChevronDown className="h-3 w-3" />
+                      </IconBtn>
+                      <IconBtn
+                        label={`Delete “${l.title}”`}
+                        onClick={() => onDeleteLesson(m.id, l)}
+                        disabled={busy}
+                        danger
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </IconBtn>
+                    </span>
+                  </div>
+                  {editLessonId === l.id && (
+                    <LessonEditForm
+                      lesson={l}
+                      busy={busy}
+                      onSave={onEditLesson}
+                      onClose={() => setEditLessonId(null)}
+                    />
+                  )}
                 </li>
               )
             })}
@@ -465,18 +510,17 @@ function ModuleRow({
               className="h-9"
               aria-label={`New lesson title for ${m.title}`}
             />
-            <Select
+            <SelectMenu
               value={lessonType}
-              onChange={(e) => setLessonType(e.target.value)}
-              className="h-9 sm:w-32"
+              onChange={(value) => setLessonType(value)}
+              options={LESSON_TYPES.map((t) => ({
+                value: t,
+                label: t.charAt(0) + t.slice(1).toLowerCase(),
+              }))}
+              className="sm:w-32"
+              buttonClassName="h-9"
               aria-label="Lesson type"
-            >
-              {LESSON_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {t.charAt(0) + t.slice(1).toLowerCase()}
-                </option>
-              ))}
-            </Select>
+            />
             <Input
               type="number"
               min="1"
@@ -526,5 +570,171 @@ function IconBtn({
     >
       {children}
     </button>
+  )
+}
+
+/* --------------------------------------------------------------- lesson content */
+
+function LessonEditForm({
+  lesson,
+  busy,
+  onSave,
+  onClose,
+}: {
+  lesson: LessonNode
+  busy: boolean
+  onSave: (id: string, patch: Record<string, string>) => Promise<boolean>
+  onClose: () => void
+}) {
+  const [contentUrl, setContentUrl] = React.useState(lesson.contentUrl ?? '')
+  const [description, setDescription] = React.useState(lesson.description ?? '')
+  const [transcript, setTranscript] = React.useState(lesson.transcript ?? '')
+  const [streamUrl, setStreamUrl] = React.useState(lesson.streamUrl ?? '')
+  const [downloadUrl, setDownloadUrl] = React.useState(lesson.downloadUrl ?? '')
+  const [posterUrl, setPosterUrl] = React.useState(lesson.posterUrl ?? '')
+  const [videoProvider, setVideoProvider] = React.useState(lesson.videoProvider ?? '')
+  const [saving, setSaving] = React.useState(false)
+
+  const isVideo = lesson.type === 'VIDEO'
+
+  async function save() {
+    if (saving) return
+    setSaving(true)
+    const ok = await onSave(lesson.id, {
+      contentUrl: contentUrl.trim(),
+      description: description.trim(),
+      ...(isVideo
+        ? {
+            transcript: transcript.trim(),
+            streamUrl: streamUrl.trim(),
+            downloadUrl: downloadUrl.trim(),
+            posterUrl: posterUrl.trim(),
+            videoProvider,
+          }
+        : {}),
+    })
+    setSaving(false)
+    if (ok) onClose()
+  }
+
+  return (
+    <div className="space-y-3 border-t border-border bg-muted/30 p-3">
+      <label className="block">
+        <span className="mb-1 block text-[11.5px] font-bold text-muted-foreground">Video URL</span>
+        <Input
+          value={contentUrl}
+          onChange={(e) => setContentUrl(e.target.value)}
+          placeholder="YouTube, Vimeo, or a direct .mp4 / .webm link"
+          maxLength={500}
+          className="h-9"
+        />
+      </label>
+
+      <label className="block">
+        <span className="mb-1 block text-[11.5px] font-bold text-muted-foreground">Short description</span>
+        <Input
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="One line shown under the lesson"
+          maxLength={500}
+          className="h-9"
+        />
+      </label>
+
+      {isVideo && (
+        <label className="block">
+          <span className="mb-1 block text-[11.5px] font-bold text-muted-foreground">
+            Transcript <span className="font-normal">— shown to learners as a searchable read-along</span>
+          </span>
+          <Textarea
+            value={transcript}
+            onChange={(e) => setTranscript(e.target.value)}
+            placeholder="Paste the lesson transcript or captions here…"
+            maxLength={50000}
+            className="min-h-[120px] text-[13px]"
+          />
+        </label>
+      )}
+
+      {isVideo && (
+        <div className="rounded-xl border border-dashed border-border p-3">
+          <p className="mb-1 text-[11.5px] font-bold text-foreground">
+            Managed video <span className="font-normal text-muted-foreground">— adaptive streaming + offline download</span>
+          </p>
+          <p className="mb-2.5 text-[11px] leading-relaxed text-muted-foreground">
+            Upload the video to your provider (Bunny / Cloudflare / Mux), then paste its URLs here. A
+            streaming URL takes precedence over the Video URL above and, with a download URL, lets
+            learners save the lesson for offline viewing. Leave blank to keep using the Video URL.
+          </p>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            <label className="block sm:col-span-2">
+              <span className="mb-1 block text-[11px] font-bold text-muted-foreground">Streaming URL (HLS .m3u8)</span>
+              <Input
+                value={streamUrl}
+                onChange={(e) => setStreamUrl(e.target.value)}
+                placeholder="https://…/playlist.m3u8"
+                maxLength={1000}
+                className="h-9"
+              />
+            </label>
+            <label className="block sm:col-span-2">
+              <span className="mb-1 block text-[11px] font-bold text-muted-foreground">
+                Download URL (MP4) <span className="font-normal">— enables offline</span>
+              </span>
+              <Input
+                value={downloadUrl}
+                onChange={(e) => setDownloadUrl(e.target.value)}
+                placeholder="https://…/video.mp4"
+                maxLength={1000}
+                className="h-9"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-bold text-muted-foreground">Poster image URL</span>
+              <Input
+                value={posterUrl}
+                onChange={(e) => setPosterUrl(e.target.value)}
+                placeholder="https://…/thumb.jpg"
+                maxLength={1000}
+                className="h-9"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-[11px] font-bold text-muted-foreground">Provider</span>
+              <SelectMenu
+                value={videoProvider}
+                onChange={(value) => setVideoProvider(value)}
+                options={[
+                  { value: 'bunny', label: 'Bunny Stream' },
+                  { value: 'cloudflare', label: 'Cloudflare Stream' },
+                  { value: 'mux', label: 'Mux' },
+                ]}
+                placeholder="— none —"
+                buttonClassName="h-9"
+                aria-label="Provider"
+              />
+            </label>
+          </div>
+        </div>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={saving}>
+          <X className="h-3.5 w-3.5" />
+          Cancel
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={save}
+          loading={saving}
+          disabled={busy || saving}
+        >
+          <Check className="h-3.5 w-3.5" />
+          Save
+        </Button>
+      </div>
+    </div>
   )
 }

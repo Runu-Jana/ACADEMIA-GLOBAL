@@ -33,7 +33,7 @@ export const STREAMS = [
 export const MATERIAL_TYPES = [
   { value: 'PDF', label: 'PDF / eBook', icon: 'FileText' },
   { value: 'NOTES', label: 'Study Notes', icon: 'NotebookPen' },
-  { value: 'TEST_PAPER', label: 'Test Paper', icon: 'ClipboardList' },
+  { value: 'TEST_PAPER', label: 'Question Paper', icon: 'ClipboardList' },
   { value: 'SYLLABUS', label: 'Syllabus', icon: 'ListChecks' },
   { value: 'ASSIGNMENT', label: 'Assignment', icon: 'PenSquare' },
   { value: 'RECORDING', label: 'Recorded Class', icon: 'Video' },
@@ -48,6 +48,9 @@ export const APPLICATION_STATUS = [
   'APPROVED',
   'REJECTED',
 ] as const
+
+/** Lead pipeline: a directory-listing enquiry worked toward a partner enrolment. */
+export const LEAD_STATUS = ['NEW', 'CONTACTED', 'QUALIFIED', 'CONVERTED', 'LOST'] as const
 
 export const DURATION_BUCKETS = [
   { value: '1', label: '1 Year' },

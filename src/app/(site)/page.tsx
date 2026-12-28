@@ -1,12 +1,14 @@
 import Link from 'next/link'
+import { getTranslations } from 'next-intl/server'
 import { ArrowRight } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
+import { liveCourses, liveUniversities } from '@/lib/visibility'
 import { SectionTitle } from '@/components/ui/card'
 import { buttonVariants } from '@/components/ui/button'
 import { Reveal } from '@/components/fx/reveal'
 import { CourseCard } from '@/components/course/course-card'
 import { Hero } from '@/components/home/hero'
-import { JourneyPicker } from '@/components/home/journey-picker'
+import { JourneySupport } from '@/components/home/journey-support'
 import { ExplorePrograms } from '@/components/home/explore-programs'
 import { RestartPanel } from '@/components/home/restart-panel'
 import { UniversityRail } from '@/components/home/university-rail'
@@ -25,13 +27,13 @@ const courseSelect = {
 export default async function HomePage() {
   const [featured, universities, reviews] = await Promise.all([
     prisma.course.findMany({
-      where: { featured: true },
+      where: liveCourses({ featured: true }),
       select: courseSelect,
       orderBy: { rating: 'desc' },
       take: 8,
     }),
     prisma.university.findMany({
-      where: { featured: true },
+      where: liveUniversities({ featured: true }),
       select: { id: true, slug: true, name: true, shortName: true, rating: true, approvals: true },
       orderBy: { rating: 'desc' },
     }),
@@ -52,21 +54,23 @@ export default async function HomePage() {
     course: r.course.title,
   }))
 
+  const t = await getTranslations('home')
+
   return (
     <>
       <Hero />
-      <JourneyPicker />
+      <JourneySupport />
       <ExplorePrograms />
 
       {/* ---------------------------------------------------- featured courses */}
       <section className="container py-10">
         <SectionTitle
-          eyebrow="Trending"
-          title="Popular Courses This Month"
-          sub="Hand-picked programs from top UGC-entitled universities across India."
+          eyebrow={t('featured.eyebrow')}
+          title={t('featured.title')}
+          sub={t('featured.sub')}
           action={
             <Link href="/courses" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-              View All Courses
+              {t('featured.viewAllCourses')}
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           }
@@ -85,13 +89,13 @@ export default async function HomePage() {
       {/* ---------------------------------------- universities + popular exams */}
       <section className="container py-10">
         <div className="grid gap-5 lg:grid-cols-[2.2fr_1fr]">
-          <div>
+          <div className="min-w-0">
             <SectionTitle
-              eyebrow="Institutions"
-              title="Top Universities &amp; Institutions"
+              eyebrow={t('universities.eyebrow')}
+              title={t('universities.title')}
               action={
                 <Link href="/universities" className="text-xs font-bold text-primary-600 hover:underline">
-                  View All
+                  {t('viewAll')}
                 </Link>
               }
               className="mb-5"

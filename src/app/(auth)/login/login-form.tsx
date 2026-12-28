@@ -7,15 +7,29 @@ import { AlertCircle, Eye, EyeOff, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
 
+/**
+ * Seeded logins, offered as one-click fill so local work doesn't mean retyping
+ * three passwords a day.
+ *
+ * Development only. `process.env.NODE_ENV` is inlined at build time, so a
+ * production build folds this to `false` and drops both the panel below and
+ * these credentials from the client bundle entirely — they must never be
+ * served to real visitors, who would otherwise be handed the admin account.
+ */
+const SHOW_DEMO_ACCOUNTS = process.env.NODE_ENV !== 'production'
+
 const demoAccounts = [
   { label: 'Student', email: 'rahul@student.in', password: 'Student@123' },
   { label: 'Admin', email: 'admin@academiaglobal.in', password: 'Admin@123' },
+  { label: 'Partner', email: 'partner@amity.edu', password: 'Partner@123' },
 ]
 
 export function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
   const next = params.get('next') || ''
+  // Reached from a "Partner Login" link (footer, For Universities page).
+  const forPartner = next === '/partner' || next.startsWith('/partner/')
 
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
@@ -40,9 +54,10 @@ export function LoginForm() {
         return
       }
 
-      // Admins land in the admin panel unless they were sent somewhere specific.
-      const target = next || (data.user?.role === 'ADMIN' ? '/admin' : '/dashboard')
-      router.push(target)
+      // Each role lands in its own console unless sent somewhere specific.
+      const role = data.user?.role
+      const home = role === 'ADMIN' ? '/admin' : role === 'PARTNER' ? '/partner' : '/dashboard'
+      router.push(next || home)
       router.refresh()
     } catch {
       setError('Network error — please check your connection and try again.')
@@ -53,9 +68,13 @@ export function LoginForm() {
 
   return (
     <div className="animate-fade-up">
-      <h1 className="font-display text-[28px] font-extrabold tracking-tight">Welcome back</h1>
+      <h1 className="font-display text-[28px] font-extrabold tracking-tight">
+        {forPartner ? 'Partner login' : 'Welcome back'}
+      </h1>
       <p className="mt-1.5 text-sm text-muted-foreground">
-        Sign in to continue your learning journey.
+        {forPartner
+          ? 'Sign in to your partner portal to manage your programmes.'
+          : 'Sign in to continue your learning journey.'}
       </p>
 
       <form onSubmit={onSubmit} className="mt-7 space-y-4">
@@ -103,45 +122,70 @@ export function LoginForm() {
           </div>
         </Field>
 
+        <div className="-mt-1 flex justify-end">
+          <Link href="/forgot-password" className="text-[13px] font-semibold text-primary-600 hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+
         <Button type="submit" variant="holo" size="lg" loading={loading} className="w-full">
           {loading ? 'Signing in…' : 'Sign In'}
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-sm text-muted-foreground">
-        New to Academia Global?{' '}
-        <Link
-          href={next ? `/signup?next=${encodeURIComponent(next)}` : '/signup'}
-          className="font-bold text-primary-600 hover:underline"
-        >
-          Create an account
-        </Link>
-      </p>
-
-      {/* Seeded demo logins — remove before going to production. */}
-      <div className="mt-7 rounded-2xl border border-dashed border-border bg-muted/40 p-4">
-        <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          <Sparkles className="h-3.5 w-3.5" />
-          Demo accounts
+      {forPartner ? (
+        <p className="mt-5 text-center text-sm text-muted-foreground">
+          Not a partner yet?{' '}
+          <Link href="/for-universities#become-partner" className="font-bold text-primary-600 hover:underline">
+            Apply to become a partner
+          </Link>
         </p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          {demoAccounts.map((a) => (
-            <button
-              key={a.email}
-              type="button"
-              onClick={() => {
-                setEmail(a.email)
-                setPassword(a.password)
-                setError('')
-              }}
-              className="rounded-xl border border-border bg-surface px-3 py-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-soft"
+      ) : (
+        <>
+          <p className="mt-5 text-center text-sm text-muted-foreground">
+            New to Shiksha Sarthi?{' '}
+            <Link
+              href={next ? `/signup?next=${encodeURIComponent(next)}` : '/signup'}
+              className="font-bold text-primary-600 hover:underline"
             >
-              <span className="block text-[13px] font-bold">{a.label}</span>
-              <span className="block truncate text-[11px] text-muted-foreground">{a.email}</span>
-            </button>
-          ))}
+              Create an account
+            </Link>
+          </p>
+          <p className="mt-1.5 text-center text-[13px] text-muted-foreground">
+            University or institution?{' '}
+            <Link href="/for-universities#become-partner" className="font-bold text-primary-600 hover:underline">
+              Become a partner
+            </Link>
+          </p>
+        </>
+      )}
+
+      {/* Seeded demo logins — development only, see SHOW_DEMO_ACCOUNTS. */}
+      {SHOW_DEMO_ACCOUNTS && (
+        <div className="mt-7 rounded-2xl border border-dashed border-border bg-muted/40 p-4">
+          <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5" />
+            Demo accounts
+          </p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {demoAccounts.map((a) => (
+              <button
+                key={a.email}
+                type="button"
+                onClick={() => {
+                  setEmail(a.email)
+                  setPassword(a.password)
+                  setError('')
+                }}
+                className="rounded-xl border border-border bg-surface px-3 py-2 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-primary-300 hover:shadow-soft"
+              >
+                <span className="block text-[13px] font-bold">{a.label}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{a.email}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

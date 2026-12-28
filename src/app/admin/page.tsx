@@ -10,8 +10,13 @@ import {
   Plus,
   ArrowRight,
   FileText,
+  Coins,
+  Wallet,
+  PhoneCall,
+  BadgeCheck,
 } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
+import { commissionSummary } from '@/lib/commission'
 import { buttonVariants } from '@/components/ui/button'
 import { Reveal } from '@/components/fx/reveal'
 import { Progress } from '@/components/ui/progress'
@@ -86,6 +91,24 @@ export default async function AdminDashboardPage() {
     }),
   ])
 
+  // Money & operations signals — what an operator opens the panel to check.
+  const [finance, newLeads, wantsAgent, pendingReviews] = await Promise.all([
+    commissionSummary(),
+    prisma.lead.count({ where: { status: 'NEW' } }),
+    prisma.lead.count({ where: { wantsAgent: true, status: { in: ['NEW', 'CONTACTED'] } } }),
+    prisma.course.count({ where: { reviewStatus: 'PENDING' } }),
+  ])
+
+  const rupees = (paise: number) =>
+    `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`
+
+  const opsTiles = [
+    { label: 'Lifetime earned', value: rupees(finance.lifetimeEarned), sub: 'commission booked', icon: Coins, tone: 'text-emerald-600', href: '/admin/finance' },
+    { label: 'Claimable now', value: rupees(finance.claimable.amount), sub: `${finance.claimable.count} to invoice`, icon: Wallet, tone: 'text-primary-600', href: '/admin/finance' },
+    { label: 'New leads', value: String(newLeads), sub: wantsAgent > 0 ? `${wantsAgent} want a callback` : 'in the funnel', icon: PhoneCall, tone: 'text-amber-600', href: '/admin/leads' },
+    { label: 'Reviews to approve', value: String(pendingReviews), sub: 'partner programmes', icon: BadgeCheck, tone: 'text-violet-600', href: '/admin/reviews' },
+  ]
+
   const maxEnrol = Math.max(1, ...topCourses.map((c) => c._count.enrollments))
 
   return (
@@ -126,6 +149,22 @@ export default async function AdminDashboardPage() {
           <Reveal key={tile.label} delay={i * 50} className="h-full">
             <StatTile {...tile} delay={i * 40} />
           </Reveal>
+        ))}
+      </div>
+
+      {/* ----------------------------------------------- money & queues */}
+      {/* Four tiles → four columns (was 5, which left an empty slot on wide screens). */}
+      <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {opsTiles.map((t) => (
+          <Link key={t.label} href={t.href} className="card-base holo-ring holo-ring-hover flex h-full flex-col p-4 transition-transform duration-300 hover:-translate-y-0.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t.label}</p>
+              <t.icon className={`h-4 w-4 shrink-0 ${t.tone}`} />
+            </div>
+            {/* mt-auto keeps values level across tiles whose labels wrap. */}
+            <p className="mt-auto truncate pt-2 text-xl font-extrabold tracking-tight">{t.value}</p>
+            <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{t.sub}</p>
+          </Link>
         ))}
       </div>
 
@@ -204,7 +243,7 @@ export default async function AdminDashboardPage() {
           </section>
         </Reveal>
 
-        <Reveal delay={120}>
+        <Reveal delay={120} className="xl:row-span-2">
           <section className="card-base h-full p-4" aria-labelledby="enrol-breakdown">
             <h3 id="enrol-breakdown" className="text-[15px] font-bold">
               Enrolments per Course
@@ -241,11 +280,10 @@ export default async function AdminDashboardPage() {
             </ul>
           </section>
         </Reveal>
-      </div>
 
-      {/* ------------------------------------------------------ recent uploads */}
-      <Reveal delay={80} className="mt-4 block">
-        <section className="card-base p-4" aria-labelledby="recent-uploads">
+        {/* --------------------------------------------------- recent uploads */}
+        <Reveal delay={80} className="block">
+          <section className="card-base p-4" aria-labelledby="recent-uploads">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h3 id="recent-uploads" className="text-[15px] font-bold">
               Recent Uploads
@@ -295,7 +333,8 @@ export default async function AdminDashboardPage() {
             </ul>
           )}
         </section>
-      </Reveal>
+        </Reveal>
+      </div>
     </>
   )
 }

@@ -1,4 +1,4 @@
-// Academia Global — Virtual Learning Platform
+// Shiksha Sarthi — Virtual Learning Platform
 // Data model for the student-facing site/PWA and the admin panel.
 //
 // Enum-like columns are plain Strings (SQLite has no native enums) and the
@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -24,9 +24,15 @@ model User {
   dob          String?
   gender       String?
   avatarUrl    String?
-  role         String  @default("STUDENT") // STUDENT | ADMIN
+  role         String  @default("STUDENT") // STUDENT | ADMIN | PARTNER
   city         String?
   state        String?
+
+  /// Set only for PARTNER users — the institution whose catalogue they manage.
+  /// A PARTNER whose universityId is null is a pending sign-up: they can log in
+  /// but can't publish anything until an operator approves the partnership.
+  universityId String?
+  university   University? @relation("PartnerStaff", fields: [universityId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -36,11 +42,105 @@ model User {
   certificates     Certificate[]
   testAttempts     TestAttempt[]
   lessonProgress   LessonProgress[]
+  lessonWatches    LessonWatch[]
+  passwordResetTokens PasswordResetToken[]
   reviews          Review[]
+  productReviews   ProductReview[]
+  memberships      Membership[]
   uploadedMaterial Material[]       @relation("UploadedBy")
   counsellorChats  ChatMessage[]
+  notifications    Notification[]
+  savedCourses     SavedCourse[]
+  savedProducts    SavedProduct[]
+  learningGoal     LearningGoal?
+  notificationPreference NotificationPreference?
 
   @@index([role])
+  @@index([universityId])
+  // Returning-student lookup matches on the normalized phone; index keeps it an
+  // O(log n) index seek instead of a full-table scan as the user base grows.
+  @@index([phone])
+}
+
+/// A course a student has saved to come back to — the wishlist. Deliberately
+/// separate from Enrollment: saving is intent, enrolling is commitment, and a
+/// student saves many more than they buy.
+model SavedCourse {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, courseId])
+  @@index([userId, createdAt])
+}
+
+/// A shop product a student has saved for later — the store's answer to the
+/// course wishlist. Distinct from the cart (which lives in localStorage and
+/// means "buy now"): saving is "come back to this", and because it's in the DB
+/// it follows the student across devices.
+model SavedProduct {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId, createdAt])
+}
+
+/// The student's weekly learning target — how many distinct days a week they aim
+/// to study. Drives the goal ring and the "goal met" celebration. One row per
+/// student (userId is the PK); no row means the default target. Everything else
+/// about streaks/badges is derived from activity, so this is the only stored bit.
+model LearningGoal {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weeklyDays Int      @default(5)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+/// Per-student notification preferences. One row per student (userId is the PK).
+/// `channels` is a JSON map { [category]: { inApp, email } }; any missing category
+/// falls back to the defaults in lib/notification-prefs.ts, so an absent row means
+/// "all defaults". Respected by notify() (in-app + generic email) and the
+/// enrolment/reminder emails.
+model NotificationPreference {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channels  Json
+  updatedAt DateTime @updatedAt
+}
+
+/// A learner-facing notification — the nudge that pulls a student back:
+/// "your certificate is ready", "you scored 8/10", "a new live class is set".
+/// Written by lib/notifications.ts at real events; read by the dashboard bell.
+model Notification {
+  id String @id @default(cuid())
+
+  /// ENROLMENT | CERTIFICATE | TEST | MATERIAL | LIVE | GENERAL — drives the icon.
+  type  String
+  title String
+  body  String?
+  /// In-app deep link the card opens when clicked, e.g. /dashboard/certificates.
+  url   String?
+
+  /// Null while unread; set the moment the student reads or dismisses it.
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt])
 }
 
 // ------------------------------------------------------------ institutions
@@ -56,36 +156,176 @@ model University {
   estYear   Int
   naacGrade String?
   approvals Json // ["UGC", "NAAC A+", "AICTE"]
+  /// Curated "at a glance" bullet points for the About panel. Empty → the detail
+  /// page derives neutral highlights from the facts (approvals, learners, etc.).
+  highlights Json @default("[]") // string[]
+  /// Notable rankings + recognitions (NIRF/QS/THE positions, NAAC, NBA, awards…),
+  /// shown in the About panel's "Rankings & Recognitions" block. string[].
+  rankings   Json @default("[]")
   rating    Float   @default(4.5)
   reviews   Int     @default(0)
   students  Int     @default(0)
   programs  Int     @default(0)
   city      String
   state     String
+  /// Optional locality within the city (e.g. "Sector 70"), for the public area filter.
+  area      String?
   website   String?
   featured  Boolean @default(false)
 
+  /// Directory listing: shown publicly for information + lead-gen even when NOT
+  /// an ACTIVE partner. Its courses are source=DIRECTORY (display-only — applying
+  /// raises a Lead, not an enrolment). AI-scraped, facts-only, "not affiliated".
+  listed    Boolean @default(false)
+  sourceUrl String? // where directory data was sourced from, for attribution
+
+  // ---- automatic catalogue sync (from the institution's public site) ----
+  /// When true, the daily cron re-scrapes `sourceUrl` and reconciles this
+  /// university's DIRECTORY courses: new programmes + minor edits auto-apply,
+  /// material changes queue as CatalogChange for review.
+  syncEnabled  Boolean   @default(false)
+  lastSyncedAt DateTime?
+  syncStatus   String? // last run outcome, e.g. "2 added · 1 updated · 3 queued"
+
   // ---- partnership (the revenue relationship) ----
   /// PROSPECT -> IN_TALKS -> ACTIVE. Only ACTIVE partners' courses go live.
-  partnerStatus String @default("PROSPECT")
+  partnerStatus String  @default("PROSPECT")
   /// What this university pays us per paid enrolment, as a percentage of fee.
   /// Negotiated per partner, so it lives here rather than in config.
-  commissionPct Float  @default(0)
+  commissionPct Float   @default(0)
   /// Days after enrolment before commission is claimable (refund window).
-  cooloffDays   Int    @default(15)
+  cooloffDays   Int     @default(15)
   agreementUrl  String?
   contactName   String?
   contactEmail  String?
   contactPhone  String?
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
-  courses     Course[]
-  commissions Commission[]
-  payouts     Payout[]
+  courses        Course[]
+  commissions    Commission[]
+  payouts        Payout[]
+  staff          User[]          @relation("PartnerStaff")
+  catalogChanges CatalogChange[]
+  listingBookings ListingBooking[]
+  listingBanners  ListingBanner[]
 
   @@index([featured])
   @@index([partnerStatus])
+  @@index([listed])
+}
+
+/// A pending, human-reviewed change proposed by the automatic directory sync.
+/// New programmes and minor edits auto-apply; only MATERIAL changes — a large
+/// fee move, a level/duration change, or a programme dropped from the source —
+/// land here for one-click approval, so a bad scrape can't silently rewrite a
+/// fee on a live, fee-taking listing.
+model CatalogChange {
+  id         String    @id @default(cuid())
+  kind       String // UPDATE | REMOVE
+  courseSlug String?
+  title      String
+  summary    String
+  payload    Json?
+  status     String    @default("PENDING") // PENDING | APPROVED | REJECTED
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+
+  universityId String
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([universityId])
+}
+
+/// A public "Partner with us" enquiry.
+///
+/// Kept separate from University on purpose: the public directory and the
+/// course tables must never fill with unvetted, self-declared institutions.
+/// A sign-up creates a lead (and a dormant PARTNER login), and only an
+/// operator's approval turns it into a real University the login is attached to.
+model PartnerApplication {
+  id             String  @id @default(cuid())
+  universityName String
+  contactName    String
+  contactEmail   String
+  contactPhone   String?
+  website        String?
+  city           String?
+  state          String?
+  message        String?
+
+  /// PENDING -> APPROVED (University created, login linked) | REJECTED.
+  status     String  @default("PENDING")
+  reviewNote String?
+
+  /// Soft references (like Order) — the dormant login raised at sign-up, and
+  /// the University minted on approval. No FK so approval order is unconstrained.
+  userId       String?
+  universityId String?
+
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+
+  @@index([status, createdAt])
+}
+
+/// A prospective student captured from a directory (non-partner) listing or a
+/// "talk to a counsellor" request. Counsellors work these and try to convert
+/// them onto an ACTIVE partner's programme — the revenue path. This is the lead
+/// side of the aggregator model: list many for traffic, monetise the few.
+model Lead {
+  id      String  @id @default(cuid())
+  name    String
+  email   String
+  phone   String?
+  message String?
+
+  /// NEW -> CONTACTED -> QUALIFIED -> CONVERTED | LOST
+  status String @default("NEW")
+  /// directory (applied to a non-partner listing) | callback | counsellor.
+  source String @default("directory")
+
+  /// The prospect explicitly asked to speak to a human counsellor (via the chat
+  /// handoff). Floats the lead to the top of /admin/leads and drives the admin
+  /// notification + email so a live counsellor can call back promptly.
+  wantsAgent       Boolean   @default(false)
+  agentRequestedAt DateTime?
+
+  /// What they showed interest in, snapshotted so the lead stays readable even
+  /// if the listing changes, plus the partner we're steering them toward.
+  /// Soft references (like Order) — no FK.
+  interestedUniversityId   String?
+  interestedUniversityName String?
+  interestedCourseId       String?
+  interestedCourseTitle    String?
+  suggestedUniversityId    String?
+
+  /// The signed-in student who raised it, if any, and the counsellor on it.
+  userId       String?
+  assignedToId String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  notes LeadNote[]
+
+  @@index([status, createdAt])
+  @@index([assignedToId])
+}
+
+/// Counsellor activity log on a lead — call outcomes, follow-ups.
+model LeadNote {
+  id         String   @id @default(cuid())
+  body       String
+  authorName String?
+  createdAt  DateTime @default(now())
+
+  leadId String
+  lead   Lead   @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId, createdAt])
 }
 
 // ---------------------------------------------------------------- catalogue
@@ -96,14 +336,14 @@ model Course {
   title    String
   subtitle String
 
-  level     String // UG | PG | DIPLOMA | CERTIFICATE | INTEGRATED
-  mode      String // ONLINE | DISTANCE | HYBRID | REGULAR | PART_TIME
-  stream    String // MANAGEMENT | ENGINEERING | MEDICAL | LAW | ARTS | SCIENCE | COMMERCE | IT
+  level  String // UG | PG | DIPLOMA | CERTIFICATE | INTEGRATED
+  mode   String // ONLINE | DISTANCE | HYBRID | REGULAR | PART_TIME
+  stream String // MANAGEMENT | ENGINEERING | MEDICAL | LAW | ARTS | SCIENCE | COMMERCE | IT
 
   durationYears Float
   feePerYear    Int
   originalFee   Int?
-  discountPct   Int    @default(0)
+  discountPct   Int   @default(0)
 
   about       String
   eligibility String
@@ -121,8 +361,20 @@ model Course {
 
   /// UNIVERSITY = a partner's programme; we earn commission on enrolment.
   /// PLATFORM   = our own training programme (PGDCA, AI, etc.); we keep 100%.
-  /// A student can hold both at once — the two revenue paths are independent.
+  /// DIRECTORY  = an AI-scraped listing from a NON-partner university. Display-
+  ///             only: no enrol/pay — applying raises a Lead we convert to a partner.
   source String @default("UNIVERSITY")
+
+  /// Publishing gate for partner-submitted programmes:
+  /// DRAFT -> PENDING (submitted) -> PUBLISHED (operator-approved) | REJECTED.
+  /// Defaults to PUBLISHED so operator-created and seeded courses are live at
+  /// once; only partner submissions travel the review path. A course reaches
+  /// students only when PUBLISHED *and* its university is an ACTIVE partner
+  /// (or it is a PLATFORM course). See src/lib/visibility.ts.
+  reviewStatus  String    @default("PUBLISHED")
+  reviewNote    String? // operator feedback shown to the partner on rejection
+  submittedAt   DateTime?
+  submittedById String? // soft ref to the partner user who submitted it
 
   rating  Float @default(4.4)
   reviews Int   @default(0)
@@ -146,6 +398,8 @@ model Course {
   subjects    Subject[]
   batches     Batch[]
   liveClasses LiveClass[]
+  savedBy     SavedCourse[]
+  pathLinks   LearningPathCourse[]
 
   gradingSchemeId String?
   gradingScheme   GradingScheme? @relation(fields: [gradingSchemeId], references: [id], onDelete: SetNull)
@@ -156,6 +410,7 @@ model Course {
   @@index([stream])
   @@index([universityId])
   @@index([featured])
+  @@index([reviewStatus])
 }
 
 /// A chapter / semester unit inside a course.
@@ -190,11 +445,28 @@ model Lesson {
   durationMin Int     @default(15)
   contentUrl  String?
   body        String? // inline reading content
+  /// Plain-text transcript / captions for a video lesson. Powers the transcript
+  /// panel in the player (accessibility + read-along) and, later, AI summaries.
+  transcript  String?
+
+  // --- Managed video (provider-agnostic; the seam for offline + adaptive video) ---
+  /// Adaptive HLS playback URL (.m3u8) from a managed provider. When set it takes
+  /// precedence over `contentUrl` and plays via hls.js. Unlike a YouTube/Vimeo
+  /// embed, a managed source can be made downloadable for offline viewing.
+  streamUrl     String?
+  /// A progressive MP4 (or provider download URL) for OFFLINE download. Null for
+  /// sources that can't be downloaded (YouTube/Vimeo embeds).
+  downloadUrl   String?
+  /// Poster/thumbnail shown before playback and in the offline library.
+  posterUrl     String?
+  /// Provider tag for future signed-URL / DRM logic: "mux" | "cloudflare" | "bunny".
+  videoProvider String?
 
   moduleId String
   module   Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
 
   progress LessonProgress[]
+  watches  LessonWatch[]
 
   @@index([moduleId, order])
 }
@@ -296,7 +568,10 @@ model Enrollment {
 
   certificate Certificate?
 
-  @@unique([userId, courseId])
+  // No (userId, courseId) uniqueness: a student may re-enrol the same course as
+  // a fresh attempt (their choice), each with its own progress and certificate.
+  // "Current" enrolment = the most recent by enrolledAt.
+  @@index([userId, courseId])
   @@index([userId])
   @@index([courseId])
 }
@@ -311,6 +586,44 @@ model LessonProgress {
   lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
 
   @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+/// Per-learner partial watch state for a video lesson: how much has actually
+/// been PLAYED (watched-segments, so scrubbing to the end can't fake it), where
+/// to resume, and a compact range encoding of the seconds watched so progress
+/// accumulates across sessions and devices. Deliberately separate from
+/// LessonProgress — whose mere existence means the lesson is COMPLETE — because
+/// partial watch state must never be counted as a completion.
+model LessonWatch {
+  id          String   @id @default(cuid())
+  watchedPct  Int      @default(0) // 0–100, the max watched fraction reached
+  positionSec Int      @default(0) // last playback position, for resume
+  segments    String   @default("") // RLE of watched second-ranges, e.g. "0-83,90-94"
+  updatedAt   DateTime @updatedAt
+
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId String
+  lesson   Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+}
+
+/// A single-use, expiring token for the "forgot password" flow. Only the SHA-256
+/// hash of the token is stored — the raw token lives only in the emailed link —
+/// so a database read can't be used to reset anyone's password.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 
@@ -340,6 +653,10 @@ model Certificate {
   grade    String   @default("A")
   issuedAt DateTime @default(now())
 
+  /// Revoked certificates fail public verification (see verify/actions.ts).
+  revoked   Boolean   @default(false)
+  revokedAt DateTime?
+
   userId       String
   user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   courseId     String
@@ -365,17 +682,24 @@ model Review {
   @@index([courseId])
 }
 
-/// Persisted AI counsellor conversation so the thread survives a reload.
+/// Persisted AI conversation so a thread survives a reload.
+///
+/// One table, two threads, told apart by `courseId`:
+///   null  -> the site-wide course recommender (counsellor)
+///   set   -> the per-course AI tutor for an enrolled programme
+/// Scoping the tutor by course is what keeps a student's questions in one
+/// programme out of another's thread — and out of the recommender's.
 model ChatMessage {
   id        String   @id @default(cuid())
   role      String // user | assistant
   content   String
   createdAt DateTime @default(now())
 
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId String?
 
-  @@index([userId, createdAt])
+  @@index([userId, courseId, createdAt])
 }
 
 // ===========================================================================
@@ -398,17 +722,23 @@ model Order {
   gatewayPaymentId String?
   method           String?
 
-  createdAt DateTime  @default(now())
-  paidAt    DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now()) @updatedAt
+  paidAt     DateTime?
   refundedAt DateTime?
 
   userId   String
   courseId String
+  /// The enrolment this order created/paid for. Lets a re-enrolment attach to its
+  /// own enrolment instead of reusing an earlier one, and keeps confirmation
+  /// idempotent across webhook + browser retries.
+  enrollmentId String?
 
   commission Commission?
 
-  @@index([userId])
+  @@index([userId, status])
   @@index([status])
+  @@index([courseId])
 }
 
 /// What a partner university owes us for one enrolment.
@@ -426,6 +756,7 @@ model Commission {
 
   claimableAt DateTime
   createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
 
   universityId String
   university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
@@ -449,6 +780,7 @@ model Payout {
   notes       String?
 
   createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now()) @updatedAt
   paidAt    DateTime?
 
   universityId String
@@ -496,9 +828,9 @@ model ContentChunk {
 /// Per-call AI metering. Written on every model call so spend is attributable
 /// per feature and per student, and can be capped before it surprises anyone.
 model AiUsageLog {
-  id      String @id @default(cuid())
-  feature String // tutor | chatbot | resume | sop | career | interview | notes | roadmap
-  model   String
+  id       String @id @default(cuid())
+  feature  String // tutor | chatbot | resume | sop | career | interview | notes | roadmap | assessment | translate
+  model    String
   provider String @default("anthropic")
 
   inputTokens      Int @default(0)
@@ -516,6 +848,7 @@ model AiUsageLog {
   @@index([createdAt])
   @@index([feature])
   @@index([userId])
+  @@index([courseId])
 }
 
 // ===========================================================================
@@ -532,10 +865,10 @@ model AiUsageLog {
 
 /// A semester / year within a programme.
 model Term {
-  id     String @id @default(cuid())
-  number Int // 1..n, ordered
-  title  String // "Semester 1"
-  creditsRequired Int @default(0)
+  id              String @id @default(cuid())
+  number          Int // 1..n, ordered
+  title           String // "Semester 1"
+  creditsRequired Int    @default(0)
 
   courseId String
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -579,13 +912,13 @@ model Subject {
 /// An intake cohort — "BBA DM, Aug 2026 intake".
 /// Students are admitted into a batch, which is what drives the calendar.
 model Batch {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   name        String // "2026-29"
   intakeMonth String // "AUGUST"
   startDate   DateTime
   endDate     DateTime?
-  seats       Int      @default(0)
-  status      String   @default("OPEN") // OPEN | CLOSED | RUNNING | COMPLETED
+  seats       Int       @default(0)
+  status      String    @default("OPEN") // OPEN | CLOSED | RUNNING | COMPLETED
 
   courseId String
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
@@ -598,12 +931,12 @@ model Batch {
 
 /// Term starts, exam windows, result dates — per batch.
 model AcademicEvent {
-  id      String   @id @default(cuid())
-  type    String // TERM_START | TERM_END | EXAM | RESULT | HOLIDAY | FEE_DUE
-  title   String
+  id       String    @id @default(cuid())
+  type     String // TERM_START | TERM_END | EXAM | RESULT | HOLIDAY | FEE_DUE
+  title    String
   startsAt DateTime
   endsAt   DateTime?
-  notes   String?
+  notes    String?
 
   batchId String
   batch   Batch  @relation(fields: [batchId], references: [id], onDelete: Cascade)
@@ -613,24 +946,24 @@ model AcademicEvent {
 
 /// Marks -> grade -> grade points. Varies by university, so it's data.
 model GradingScheme {
-  id   String @id @default(cuid())
-  name String
+  id        String @id @default(cuid())
+  name      String
   /// [{ "min": 90, "grade": "A+", "points": 10 }, ...] evaluated high to low.
-  bands Json
-  maxPoints Float @default(10)
+  bands     Json
+  maxPoints Float  @default(10)
 
   courses Course[]
 }
 
 /// A student's result for one subject. Feeds SGPA/CGPA.
 model SubjectResult {
-  id            String @id @default(cuid())
-  internalScore Int    @default(0)
-  externalScore Int    @default(0)
-  totalScore    Int    @default(0)
+  id            String  @id @default(cuid())
+  internalScore Int     @default(0)
+  externalScore Int     @default(0)
+  totalScore    Int     @default(0)
   grade         String?
   gradePoints   Float?
-  status        String @default("PENDING") // PENDING | PASS | FAIL | WITHHELD
+  status        String  @default("PENDING") // PENDING | PASS | FAIL | WITHHELD
 
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
@@ -657,8 +990,8 @@ model LiveClass {
   title       String
   description String?
 
-  provider String @default("JITSI") // JITSI | ZOOM | MEET
-  roomName String @unique
+  provider    String  @default("JITSI") // JITSI | ZOOM | MEET
+  roomName    String  @unique
   /// Only set for externally-hosted classes (a tutor's own Zoom link).
   externalUrl String?
 
@@ -686,12 +1019,12 @@ model LiveClass {
 
 /// One row per student per class — the attendance register.
 model LiveAttendance {
-  id          String    @id @default(cuid())
-  joinedAt    DateTime  @default(now())
-  lastSeenAt  DateTime  @default(now())
+  id         String   @id @default(cuid())
+  joinedAt   DateTime @default(now())
+  lastSeenAt DateTime @default(now())
   /// Minutes present, updated by heartbeats. Drives the attendance percentage
   /// universities actually care about — "clicked join" is not attendance.
-  minutes     Int       @default(0)
+  minutes    Int      @default(0)
 
   userId      String
   liveClassId String
@@ -699,4 +1032,400 @@ model LiveAttendance {
 
   @@unique([userId, liveClassId])
   @@index([liveClassId])
+}
+
+// ------------------------------------------------------------------- shop
+
+/// A sellable item in the student shop — a competitive-exam book or a piece of
+/// stationery.
+///
+/// One table covers both because 90% of the fields are shared (price, stock,
+/// images, SEO copy) and only the bibliographic block differs. `kind` says which
+/// shape a row is, and the book-only columns are nullable and simply left unset
+/// for stationery. Splitting these into two tables would double every query,
+/// every admin screen and the cart join for very little gain.
+///
+/// Money is stored in PAISE everywhere in this section, matching Order.amount,
+/// so cart arithmetic never round-trips through floating point rupees.
+model Product {
+  id       String @id @default(cuid())
+  slug     String @unique
+  title    String
+  /// One-line shelf description shown under the title and in meta tags.
+  subtitle String
+
+  /// BOOK | STATIONERY
+  kind String
+
+  /// Broad shelf, e.g. ENGINEERING_ENTRANCE, MEDICAL_ENTRANCE, NOTEBOOKS,
+  /// WRITING, GEOMETRY. See SHOP_CATEGORIES in src/lib/shop.ts.
+  category String
+
+  /// Long-form description, rendered as paragraphs on the product page.
+  description String
+  /// string[] — the bulleted selling points beside the price.
+  highlights  Json
+
+  /// Selling price in paise.
+  price Int
+  /// Printed MRP in paise, when it differs — drives the strike-through and the
+  /// discount badge. Never below `price`; the admin form enforces that.
+  mrp   Int?
+
+  /// Units on hand. 0 renders as "Out of stock" and blocks add-to-cart.
+  stock Int     @default(0)
+  sku   String? @unique
+
+  imageUrl String?
+  /// string[] — additional gallery images.
+  images   Json
+
+  /// DRAFT | PUBLISHED | ARCHIVED. Only PUBLISHED reaches the storefront;
+  /// see shopVisibility in src/lib/visibility.ts.
+  status   String  @default("DRAFT")
+  featured Boolean @default(false)
+
+  // ---- book-only; null for stationery ----
+  author        String?
+  publisher     String?
+  isbn          String?
+  edition       String?
+  language      String?
+  pages         Int?
+  binding       String? // Paperback | Hardcover | Spiral
+  publishedYear Int?
+  /// string[] — exams this title targets, e.g. ["JEE Main", "NEET"]. Powers the
+  /// exam filter and the "recommended for" strip.
+  examTags      Json
+
+  // ---- stationery-only; null for books ----
+  brand String?
+  /// string[] of "Label: value" rows for the spec table (size, ruling, GSM…).
+  specs Json
+
+  rating  Float @default(0)
+  reviews Int   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orderItems ShopOrderItem[]
+  savedBy    SavedProduct[]
+  reviewList ProductReview[]
+
+  @@index([status, kind])
+  @@index([status, category])
+  @@index([featured])
+  @@index([kind])
+}
+
+/// A shop purchase. Deliberately separate from `Order`, which is welded to a
+/// single courseId and carries the university commission relation — a basket of
+/// physical goods shares none of that lifecycle.
+model ShopOrder {
+  /// Human-quotable reference shown to the student and used in support email.
+  orderNumber String @unique
+  id          String @id @default(cuid())
+
+  /// PENDING -> PAID -> PACKED -> SHIPPED -> DELIVERED
+  /// CANCELLED (before dispatch) | REFUNDED (after payment).
+  status String @default("PENDING")
+
+  /// All paise. `total` = subtotal − discount + shipping, stored rather than
+  /// recomputed so a later change to a rule can't rewrite historical orders.
+  subtotal Int
+  /// Coupon discount in paise (0 = none).
+  discount Int    @default(0)
+  shipping Int
+  total    Int
+
+  /// Applied coupon, snapshotted. `promotionId` is a soft link for analytics;
+  /// the authoritative per-code usage record is PromotionRedemption.
+  couponCode  String?
+  promotionId String?
+
+  gatewayOrderId   String? @unique
+  gatewayPaymentId String?
+
+  /// Null for a guest checkout; set when the buyer was signed in.
+  userId String?
+
+  // ---- delivery address, snapshotted at checkout ----
+  name    String
+  email   String
+  phone   String
+  line1   String
+  line2   String?
+  city    String
+  state   String
+  pincode String
+
+  courier        String?
+  trackingNumber String?
+  /// Operator-only note — never shown to the buyer.
+  adminNote      String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  paidAt      DateTime?
+  shippedAt   DateTime?
+  deliveredAt DateTime?
+  refundedAt  DateTime?
+  cancelledAt DateTime?
+
+  items ShopOrderItem[]
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([email])
+}
+
+/// One line of a shop order.
+///
+/// Title and price are SNAPSHOTS. A product renamed or repriced next month must
+/// not retroactively change what an invoice says was bought, and the product may
+/// be archived entirely — hence onDelete: SetNull rather than Cascade.
+model ShopOrderItem {
+  id    String @id @default(cuid())
+  title String
+  /// Unit price in paise at the moment of purchase.
+  price Int
+  qty   Int
+
+  orderId String
+  order   ShopOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  productId String?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// A buyer's written review of a shop product — the store's answer to the
+/// course Review. Deliberately separate from Review (that one is welded to a
+/// courseId and gated on enrolment): a product review is gated on a PAID
+/// ShopOrder for the item, and the `@@unique([userId, productId])` keeps it to
+/// one per buyer. `product.rating` / `product.reviews` are the denormalised
+/// aggregates the cards read, kept as a running mean by /api/shop/reviews.
+model ProductReview {
+  id        String   @id @default(cuid())
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+
+  userId    String
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([productId])
+}
+
+// --------------------------------------------------------------- promotions
+
+/// A marketing promotion / coupon code. The rules here are DETERMINISTIC — the
+/// engine in lib/promotions.ts decides eligibility and the discount amount; an
+/// AI assistant may draft the copy and suggest values, but never grants money at
+/// redemption time. Discounts apply to the goods subtotal, never to shipping.
+model Promotion {
+  id          String  @id @default(cuid())
+  /// Stored upper-cased; entered case-insensitively at checkout.
+  code        String  @unique
+  title       String
+  description String?
+
+  /// PERCENT | FLAT
+  type  String
+  /// PERCENT: 1–100. FLAT: discount in paise.
+  value Int
+  /// SHOP | COURSE | ALL — which storefront the code works on.
+  scope String @default("SHOP")
+
+  /// Eligibility. Null = no limit. All paise/counts.
+  minSubtotal  Int? // minimum goods subtotal to qualify
+  maxDiscount  Int? // caps a PERCENT discount
+  usageLimit   Int? // total redemptions allowed across everyone
+  perUserLimit Int? // redemptions allowed per signed-in user
+
+  /// Denormalised redemption counter, kept in step with PromotionRedemption for
+  /// cheap limit checks and admin display.
+  usedCount Int @default(0)
+
+  startsAt DateTime?
+  endsAt   DateTime?
+  /// DRAFT | ACTIVE | PAUSED. Only ACTIVE (within its window) redeems.
+  status String @default("DRAFT")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  redemptions PromotionRedemption[]
+
+  @@index([status])
+}
+
+/// One confirmed redemption of a promotion. Written when an order is actually
+/// PAID (never at checkout creation), so an abandoned cart can't burn a code.
+/// Powers per-user limits and campaign analytics.
+model PromotionRedemption {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+
+  promotionId String
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+
+  /// Null for a guest redemption.
+  userId String?
+  /// The shop order this redemption belongs to — one redemption per order.
+  shopOrderId String? @unique
+
+  /// Discount granted, in paise (snapshot).
+  amount Int
+
+  @@index([promotionId, createdAt])
+  @@index([userId])
+}
+
+/// A curated, ordered track of existing courses toward one career outcome — the
+/// Specialization analog. Purely a discovery/marketing layer in this iteration:
+/// each step links to its course, which is still enrolled and paid for on its own.
+model LearningPath {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  title     String
+  subtitle  String
+  about     String
+  /// What a learner can do once they finish the whole track.
+  outcome   String
+  stream    String // MANAGEMENT | IT | COMMERCE | ... (themes the page, enables filtering)
+  skills    Json // string[]
+  featured  Boolean  @default(false)
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses LearningPathCourse[]
+
+  @@index([published])
+  @@index([stream])
+}
+
+/// Join row placing a course at a position in a path. A course may sit in several
+/// paths, so this is an explicit many-to-many carrying the step order.
+model LearningPathCourse {
+  id    String @id @default(cuid())
+  order Int
+
+  pathId String
+  path   LearningPath @relation(fields: [pathId], references: [id], onDelete: Cascade)
+
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([pathId, courseId])
+  @@index([pathId])
+  @@index([courseId])
+}
+
+// --------------------------------------------------------------- membership
+
+/// A fixed-term all-access pass. Deliberately NOT Razorpay auto-debit: a student
+/// pays once for a block of months (plan config lives in src/lib/membership.ts),
+/// and renews by buying again — no surprise charges, no e-mandate lockouts. The
+/// pass waives the per-course fee on our own PLATFORM programmes; partner-
+/// university degrees stay per-course because they carry a commission per enrol.
+///
+/// Access is "active while `status = ACTIVE` and `expiresAt` is in the future",
+/// so a lapsed pass needs no cron to revoke it — the expiry check does. A row is
+/// kept per purchase (history + renewals stack onto unused time), and payment is
+/// confirmed the same way course orders are: signed verify endpoint + webhook,
+/// both funnelling into the idempotent markMembershipPaid.
+model Membership {
+  id       String @id @default(cuid())
+  /// Plan key — 'monthly' | 'quarterly' | 'annual'. Resolved against the config
+  /// in src/lib/membership.ts, which owns durations and prices.
+  planId   String
+  /// PENDING (order opened) -> ACTIVE (paid) -> EXPIRED | REFUNDED.
+  status   String @default("PENDING")
+  /// Price paid in paise, snapshotted so a later price change can't rewrite it.
+  amount   Int
+  currency String @default("INR")
+
+  startedAt DateTime?
+  expiresAt DateTime?
+
+  gatewayOrderId   String? @unique
+  gatewayPaymentId String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  paidAt    DateTime?
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+}
+
+/// Admin-set price of one paid position at the top of /universities. A missing
+/// row means the default in src/lib/top-listing.ts still applies.
+model ListingSlot {
+  rank      Int      @id // 1 = top
+  price     Int // paise
+  days      Int      @default(30)
+  active    Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+}
+
+/// One university's purchase of a top position for a fixed term. Price and term
+/// are snapshotted, so changing a slot never alters what was already bought.
+/// Whether it is showing now is decided by startsAt/endsAt, not by a cron.
+model ListingBooking {
+  id       String @id @default(cuid())
+  rank     Int
+  /// PENDING (checkout opened) -> PAID | REFUNDED.
+  status   String @default("PENDING")
+  amount   Int // paise
+  currency String @default("INR")
+  days     Int
+
+  startsAt DateTime?
+  endsAt   DateTime?
+
+  gatewayOrderId   String? @unique
+  gatewayPaymentId String?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  paidAt    DateTime?
+
+  /// The partner login that paid.
+  userId       String
+  universityId String
+  university   University @relation(fields: [universityId], references: [id], onDelete: Restrict)
+
+  @@index([rank, status, endsAt])
+  @@index([universityId, status])
+}
+
+/// A partner's own artwork for its sponsored banner. Bytes live in the database
+/// because the app's disk is wiped on every redeploy. At most one row per status,
+/// so an approved banner stays up while its replacement waits for review.
+model ListingBanner {
+  id           String    @id @default(cuid())
+  /// PENDING -> APPROVED | REJECTED. Only APPROVED is public.
+  status       String    @default("PENDING")
+  image        Bytes // WebP, re-encoded on upload
+  rejectReason String?
+  createdAt    DateTime  @default(now())
+  reviewedAt   DateTime?
+
+  universityId String
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@unique([universityId, status])
+  @@index([status, createdAt])
 }

@@ -2,6 +2,10 @@ import type { Metadata, Viewport } from 'next'
 import { Inter, Outfit } from 'next/font/google'
 import { PwaRegister } from '@/components/pwa-register'
 import { InstallPrompt } from '@/components/install-prompt'
+import { JsonLd } from '@/components/seo/json-ld'
+import { SITE_URL, organizationLd, websiteLd } from '@/lib/seo'
+import { NextIntlClientProvider } from 'next-intl'
+import { getLocale, getMessages } from 'next-intl/server'
 import './globals.css'
 
 const inter = Inter({
@@ -17,10 +21,10 @@ const outfit = Outfit({
 })
 
 export const metadata: Metadata = {
-  metadataBase: new URL('http://localhost:3000'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'Academia Global — Learn Today, Lead Tomorrow',
-    template: '%s · Academia Global',
+    default: 'Shiksha Sarthi — Learn Today, Lead Tomorrow',
+    template: '%s · Shiksha Sarthi',
   },
   description:
     'India’s trusted virtual learning platform. Restart, continue and complete your education from Class 10 to PG with UGC-entitled online, distance and regular degrees.',
@@ -29,13 +33,16 @@ export const metadata: Metadata = {
     'online education India', 'virtual learning',
   ],
   manifest: '/manifest.webmanifest',
+  icons: {
+    apple: '/icons/apple-touch-icon.png',
+  },
   appleWebApp: {
     capable: true,
-    title: 'Academia Global',
+    title: 'Shiksha Sarthi',
     statusBarStyle: 'black-translucent',
   },
   openGraph: {
-    title: 'Academia Global — Learn Today, Lead Tomorrow',
+    title: 'Shiksha Sarthi — Learn Today, Lead Tomorrow',
     description: 'Restart, continue and complete your education journey.',
     type: 'website',
   },
@@ -51,23 +58,30 @@ export const viewport: Viewport = {
   ],
 }
 
-// Applied before paint so a dark-mode reload never flashes white.
+// Applied before paint so a returning dark-mode user never flashes white.
+// Light is the default for everyone (desktop and mobile); we only go dark when
+// the visitor has explicitly chosen it via the toggle — we intentionally do NOT
+// follow the device's prefers-color-scheme, so a phone in system dark mode still
+// opens light until the user picks otherwise.
 const themeScript = `
 (function(){
   try {
-    var stored = localStorage.getItem('theme');
-    var dark = stored ? stored === 'dark'
-      : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (dark) document.documentElement.classList.add('dark');
+    if (localStorage.getItem('theme') === 'dark') {
+      document.documentElement.classList.add('dark');
+    }
   } catch (e) {}
 })();
 `
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const locale = await getLocale()
+  const messages = await getMessages()
+
   return (
-    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
+    <html lang={locale} suppressHydrationWarning className={`${inter.variable} ${outfit.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <JsonLd data={[organizationLd(), websiteLd()]} />
       </head>
       <body className="min-h-dvh bg-background font-sans">
         <a
@@ -76,7 +90,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Skip to content
         </a>
-        {children}
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          {children}
+        </NextIntlClientProvider>
         <PwaRegister />
         <InstallPrompt />
       </body>

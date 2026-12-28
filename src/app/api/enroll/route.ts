@@ -3,11 +3,15 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { openOrder, markOrderPaid } from '@/lib/commission'
+import { hasActiveMembership, grantMembershipEnrolment, membershipCoversSource } from '@/lib/membership'
+import { isCourseLive } from '@/lib/visibility'
 
 const schema = z.object({
   courseId: z.string().trim().min(1, 'Course is required'),
   /** Dev-only shortcut so the admission wizard is testable before Razorpay lands. */
   demoPay: z.boolean().optional(),
+  /** Deliberate re-enrolment: start a fresh attempt even if already enrolled. */
+  reenroll: z.boolean().optional(),
 })
 
 /**
@@ -41,33 +45,67 @@ export async function POST(req: Request) {
     )
   }
 
-  const { courseId, demoPay } = parsed.data
+  const { courseId, demoPay, reenroll } = parsed.data
 
   const course = await prisma.course.findUnique({
     where: { id: courseId },
-    select: { id: true, title: true, feePerYear: true, source: true },
+    select: {
+      id: true,
+      title: true,
+      feePerYear: true,
+      source: true,
+      reviewStatus: true,
+      university: { select: { partnerStatus: true } },
+    },
   })
-  if (!course) {
+  // Can't enrol into something students aren't allowed to see. Existing
+  // enrolments keep working — the learn page gates on enrolment, not publish
+  // status — so unpublishing a course never locks out a paid-up student.
+  if (!course || !isCourseLive(course)) {
     return NextResponse.json({ error: 'Course not found' }, { status: 404 })
   }
 
-  const existing = await prisma.enrollment.findUnique({
-    where: { userId_courseId: { userId: session.userId, courseId } },
+  // Their most recent attempt at this course, if any.
+  const existing = await prisma.enrollment.findFirst({
+    where: { userId: session.userId, courseId },
+    orderBy: { enrolledAt: 'desc' },
   })
-  if (existing) {
-    return NextResponse.json({ ok: true, created: false, enrollment: existing })
+  // Already enrolled and not deliberately re-enrolling → return the current
+  // attempt so the UI can offer "Go to classroom" or an explicit "Enrol again".
+  if (existing && !reenroll) {
+    return NextResponse.json({
+      ok: true,
+      created: false,
+      alreadyEnrolled: true,
+      completed: existing.status === 'COMPLETED',
+      enrollment: existing,
+    })
   }
 
-  const order = await openOrder(session.userId, courseId)
+  const latest = () =>
+    prisma.enrollment.findFirst({
+      where: { userId: session.userId, courseId },
+      orderBy: { enrolledAt: 'desc' },
+    })
+
+  // Covered by an active all-access membership → enrol free, no order or
+  // commission. Platform programmes only (see membership.ts).
+  if (
+    course.feePerYear > 0 &&
+    membershipCoversSource(course.source) &&
+    (await hasActiveMembership(session.userId))
+  ) {
+    await grantMembershipEnrolment(session.userId, courseId, { reenroll })
+    return NextResponse.json({ ok: true, created: true, viaMembership: true, enrollment: await latest() }, { status: 201 })
+  }
+
+  const order = await openOrder(session.userId, courseId, { reenroll })
 
   // Free programme — nothing to collect, so enrol straight away.
   if (course.feePerYear <= 0) {
     const { commission } = await markOrderPaid(order.id)
-    const enrollment = await prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId: session.userId, courseId } },
-    })
     return NextResponse.json(
-      { ok: true, created: true, enrollment, commissionBooked: Boolean(commission) },
+      { ok: true, created: true, enrollment: await latest(), commissionBooked: Boolean(commission) },
       { status: 201 },
     )
   }
@@ -82,11 +120,8 @@ export async function POST(req: Request) {
       )
     }
     const { commission } = await markOrderPaid(order.id, 'demo_payment')
-    const enrollment = await prisma.enrollment.findUnique({
-      where: { userId_courseId: { userId: session.userId, courseId } },
-    })
     return NextResponse.json(
-      { ok: true, created: true, demo: true, enrollment, commissionBooked: Boolean(commission) },
+      { ok: true, created: true, demo: true, enrollment: await latest(), commissionBooked: Boolean(commission) },
       { status: 201 },
     )
   }

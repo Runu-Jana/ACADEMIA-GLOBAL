@@ -1,4 +1,8 @@
 import { prisma } from './prisma'
+import { sendEmail } from './email'
+import { enrolmentEmail } from './emails'
+import { notify } from './notifications'
+import { resolvePrefs, wants } from './notification-prefs'
 
 /**
  * Marketplace money.
@@ -24,17 +28,21 @@ export type CommissionStatus = 'PENDING' | 'CLAIMABLE' | 'INVOICED' | 'PAID' | '
  * Idempotent per (user, course) while an order is still PENDING, so a student
  * hammering "Pay now" doesn't spawn duplicates.
  */
-export async function openOrder(userId: string, courseId: string) {
+export async function openOrder(userId: string, courseId: string, opts?: { reenroll?: boolean }) {
   const course = await prisma.course.findUnique({
     where: { id: courseId },
     select: { id: true, feePerYear: true, source: true },
   })
   if (!course) throw new Error('Course not found')
 
-  const pending = await prisma.order.findFirst({
-    where: { userId, courseId, status: 'PENDING' },
-  })
-  if (pending) return pending
+  // A deliberate re-enrolment always starts a fresh order (a new attempt); only
+  // an ordinary retry reuses the still-open order so double-clicks don't stack.
+  if (!opts?.reenroll) {
+    const pending = await prisma.order.findFirst({
+      where: { userId, courseId, status: 'PENDING' },
+    })
+    if (pending) return pending
+  }
 
   return prisma.order.create({
     data: {
@@ -73,10 +81,11 @@ export async function markOrderPaid(orderId: string, gatewayPaymentId?: string) 
     where: { id: order.courseId },
     select: {
       id: true,
+      title: true,
       source: true,
       feePerYear: true,
       university: {
-        select: { id: true, partnerStatus: true, commissionPct: true, cooloffDays: true },
+        select: { id: true, name: true, partnerStatus: true, commissionPct: true, cooloffDays: true },
       },
     },
   })
@@ -89,12 +98,49 @@ export async function markOrderPaid(orderId: string, gatewayPaymentId?: string) 
     data: { status: 'PAID', paidAt, gatewayPaymentId: gatewayPaymentId ?? null },
   })
 
-  // Enrol on payment — this is the moment access is earned.
-  await prisma.enrollment.upsert({
-    where: { userId_courseId: { userId: order.userId, courseId: order.courseId } },
-    update: {},
-    create: { userId: order.userId, courseId: order.courseId, status: 'ACTIVE' },
+  // Enrol on payment — this is the moment access is earned. Each order owns its
+  // own enrolment (its attempt): reuse the one already linked (webhook/browser
+  // retry), otherwise create a fresh enrolment and remember it on the order.
+  if (!order.enrollmentId) {
+    const enrollment = await prisma.enrollment.create({
+      data: { userId: order.userId, courseId: order.courseId, status: 'ACTIVE' },
+      select: { id: true },
+    })
+    await prisma.order.update({ where: { id: orderId }, data: { enrollmentId: enrollment.id } })
+  }
+
+  // In-app only here; the richer receipt email below is sent (and preference-gated) separately.
+  await notify(
+    order.userId,
+    {
+      type: 'ENROLMENT',
+      title: `You're enrolled in ${course.title}`,
+      body: `${course.university.name} — pick up from your dashboard whenever you're ready.`,
+      url: '/dashboard/learn',
+    },
+    { email: false },
+  )
+
+  // Confirmation + receipt to the student. This runs once (the already-PAID
+  // guard above means retries/webhook re-confirms won't re-send). Best-effort:
+  // sendEmail no-ops without RESEND_API_KEY and never throws. Honours the
+  // student's "Course & enrolment" email preference.
+  const student = await prisma.user.findUnique({
+    where: { id: order.userId },
+    select: { name: true, email: true, notificationPreference: { select: { channels: true } } },
   })
+  if (student && wants(resolvePrefs(student.notificationPreference?.channels), 'ENROLMENT', 'email')) {
+    await sendEmail(
+      student.email,
+      enrolmentEmail({
+        name: student.name,
+        courseTitle: course.title,
+        universityName: course.university.name,
+        amountRupees: toRupees(order.amount),
+        paymentId: gatewayPaymentId,
+      }),
+    )
+  }
 
   const uni = course.university
   const eligible =
@@ -215,4 +261,112 @@ export async function commissionSummary() {
       (invoiced._sum.amount ?? 0) +
       (paid._sum.amount ?? 0),
   }
+}
+
+// --------------------------------------------------------------- settlements
+
+export interface PartnerLedger {
+  universityId: string
+  name: string
+  shortName: string
+  commissionPct: number
+  pending: number
+  claimable: number
+  invoiced: number
+  paid: number
+  void: number
+}
+
+/**
+ * Per-partner receivables: how much each university's commissions add up to in
+ * each state. Drives the settlement table — pending is accruing, claimable is
+ * ready to invoice, invoiced is out the door, paid is collected.
+ */
+export async function partnerLedgers(): Promise<PartnerLedger[]> {
+  const grouped = await prisma.commission.groupBy({
+    by: ['universityId', 'status'],
+    _sum: { amount: true },
+  })
+  if (!grouped.length) return []
+
+  const ids = [...new Set(grouped.map((g) => g.universityId))]
+  const unis = await prisma.university.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true, shortName: true, commissionPct: true },
+  })
+  const byId = new Map(unis.map((u) => [u.id, u]))
+
+  const ledgers = new Map<string, PartnerLedger>()
+  for (const g of grouped) {
+    const uni = byId.get(g.universityId)
+    if (!uni) continue
+    const led =
+      ledgers.get(g.universityId) ??
+      ({
+        universityId: uni.id,
+        name: uni.name,
+        shortName: uni.shortName,
+        commissionPct: uni.commissionPct,
+        pending: 0,
+        claimable: 0,
+        invoiced: 0,
+        paid: 0,
+        void: 0,
+      } satisfies PartnerLedger)
+
+    const amount = g._sum.amount ?? 0
+    if (g.status === 'PENDING') led.pending += amount
+    else if (g.status === 'CLAIMABLE') led.claimable += amount
+    else if (g.status === 'INVOICED') led.invoiced += amount
+    else if (g.status === 'PAID') led.paid += amount
+    else if (g.status === 'VOID') led.void += amount
+
+    ledgers.set(g.universityId, led)
+  }
+
+  // Biggest outstanding balance first — that's where attention should go.
+  return [...ledgers.values()].sort(
+    (a, b) => b.claimable + b.invoiced - (a.claimable + a.invoiced),
+  )
+}
+
+/** How many PENDING commissions have cleared their cool-off and could promote. */
+export async function claimableReadyCount(now = new Date()): Promise<number> {
+  return prisma.commission.count({
+    where: { status: 'PENDING', claimableAt: { lte: now } },
+  })
+}
+
+/** Marks a payout invoiced. Its commissions are already INVOICED from drafting. */
+export async function markPayoutInvoiced(payoutId: string, invoiceNo?: string) {
+  return prisma.payout.update({
+    where: { id: payoutId },
+    data: { status: 'INVOICED', invoiceNo: invoiceNo?.trim() || null },
+  })
+}
+
+/**
+ * Marks a payout collected. Settles its commissions in the same transaction —
+ * a paid invoice whose commissions still read INVOICED is a reconciliation bug.
+ */
+export async function markPayoutPaid(payoutId: string) {
+  const payout = await prisma.payout.findUnique({
+    where: { id: payoutId },
+    select: { id: true, status: true },
+  })
+  if (!payout) throw new Error('Payout not found')
+
+  const [updated] = await prisma.$transaction([
+    prisma.payout.update({
+      where: { id: payoutId },
+      data: { status: 'PAID', paidAt: new Date() },
+    }),
+    prisma.commission.updateMany({ where: { payoutId }, data: { status: 'PAID' } }),
+  ])
+  return updated
+}
+
+/** Flags a payout disputed for manual follow-up; leaves its commissions as-is. */
+export async function disputePayout(payoutId: string) {
+  return prisma.payout.update({ where: { id: payoutId }, data: { status: 'DISPUTED' } })
 }

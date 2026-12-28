@@ -102,13 +102,14 @@ export function SignupForm() {
           />
         </Field>
 
-        <Field label="Mobile number" hint="Optional — used for admission updates">
+        <Field label="Mobile number" required hint="Used for admission updates and to recognise you if you return">
           <Input
             type="tel"
             value={form.phone}
             onChange={set('phone')}
             placeholder="+91 98765 43210"
             autoComplete="tel"
+            required
           />
         </Field>
 
@@ -177,6 +178,15 @@ export function SignupForm() {
           className="font-bold text-primary-600 hover:underline"
         >
           Sign in
+        </Link>
+      </p>
+
+      {/* This form only creates student accounts; universities must use the
+          partner application or they end up with a login the portal refuses. */}
+      <p className="mt-3 rounded-xl border border-border bg-muted/40 px-4 py-3 text-center text-[13px] text-muted-foreground">
+        Signing up a university or institution?{' '}
+        <Link href="/for-universities#become-partner" className="font-bold text-primary-600 hover:underline">
+          Apply as a partner instead
         </Link>
       </p>
     </div>

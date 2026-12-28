@@ -9,9 +9,9 @@ import { buttonVariants } from '@/components/ui/button'
 import { CounsellorChat, type ChatTurn } from './counsellor-chat'
 
 export const metadata: Metadata = {
-  title: 'Career Counsellor',
+  title: 'Sarthi — AI Course Finder',
   description:
-    'Answer a few questions and get course recommendations matched against Academia Global’s live catalogue — by subject, level, study mode and budget.',
+    'Answer a few questions and get course recommendations matched against Shiksha Sarthi’s live catalogue — by subject, level, study mode and budget.',
 }
 
 export const dynamic = 'force-dynamic'
@@ -20,9 +20,11 @@ export default async function CounsellorPage() {
   const user = await getCurrentUser()
 
   // Signed-in visitors get their thread back; anonymous ones start fresh.
+  // courseId:null selects the recommender thread — the per-course tutor's
+  // messages live in the same table under a courseId and stay out of here.
   const saved = user
     ? await prisma.chatMessage.findMany({
-        where: { userId: user.id },
+        where: { userId: user.id, courseId: null },
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
         take: 60,
         select: { id: true, role: true, content: true },
@@ -44,14 +46,14 @@ export default async function CounsellorPage() {
           <div className="mx-auto mb-6 max-w-2xl text-center">
             <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-primary-600 shadow-soft dark:text-primary-300">
               <Bot className="h-3.5 w-3.5" />
-              Course Recommender
+              Meet Sarthi
             </span>
             <h1 className="text-balance font-display text-3xl font-extrabold tracking-tight sm:text-4xl">
               Find the course that <span className="holo-text">fits your life</span>
             </h1>
             <p className="mt-3 text-pretty text-[14.5px] text-muted-foreground">
               Tell us what you have studied, what interests you, how much time you have and what you
-              can spend. We match it against every programme on Academia Global and suggest the ones
+              can spend. We match it against every programme on Shiksha Sarthi and suggest the ones
               that fit.
             </p>
           </div>

@@ -4,13 +4,17 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Play, Download,
-  ClipboardList, Award, AlertCircle, Radio, BookOpen, MonitorPlay, Trophy, FolderOpen,
+  Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Download,
+  ClipboardList, Award, AlertCircle, BookOpen, Trophy, FolderOpen,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { MaterialIcon, LessonTypeIcon, lessonTypeLabel } from './primitives'
+import { LessonVideo, LessonTranscript, type WatchProgress } from './lesson-media'
+import { TutorPanel } from './tutor-panel'
+import { OfflineDownloads } from './offline-downloads'
+import { resolveLessonVideo, isDownloadable } from '@/lib/video'
 import { MATERIAL_TYPES } from '@/lib/constants'
 import { cn, formatBytes, formatDate } from '@/lib/utils'
 
@@ -21,6 +25,12 @@ export type PlayerLesson = {
   type: string
   durationMin: number
   body: string | null
+  contentUrl: string | null
+  transcript: string | null
+  streamUrl: string | null
+  downloadUrl: string | null
+  posterUrl: string | null
+  videoProvider: string | null
 }
 
 export type PlayerModule = {
@@ -61,7 +71,7 @@ type TabKey = 'modules' | 'material' | 'tests'
 const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: 'modules', label: 'Modules', icon: BookOpen },
   { key: 'material', label: 'Study Material', icon: FolderOpen },
-  { key: 'tests', label: 'Tests', icon: ClipboardList },
+  { key: 'tests', label: 'Online Tests', icon: ClipboardList },
 ]
 
 const TYPE_TONE: Record<string, 'cyan' | 'primary' | 'violet'> = {
@@ -75,25 +85,33 @@ export function CoursePlayer({
   courseTitle,
   courseSlug,
   universityName,
+  userName,
   modules,
   materials,
   tests,
   completedLessonIds,
+  watch,
   initialProgressPct,
   initialLessonId,
   certificateSerial,
+  initialAssessmentPending,
 }: {
   courseId: string
   courseTitle: string
   courseSlug: string
   universityName: string
+  userName: string
   modules: PlayerModule[]
   materials: PlayerMaterial[]
   tests: PlayerTest[]
   completedLessonIds: string[]
+  /** Restored partial watch state per lesson, keyed by lesson id (for resume). */
+  watch: Record<string, { positionSec: number; segments: string; watchedPct: number }>
   initialProgressPct: number
   initialLessonId: string | null
   certificateSerial: string | null
+  /** All lessons done but a course test still unpassed — no certificate yet. */
+  initialAssessmentPending: boolean
 }) {
   const router = useRouter()
 
@@ -108,6 +126,7 @@ export function CoursePlayer({
   const [done, setDone] = React.useState<string[]>(completedLessonIds)
   const [progressPct, setProgressPct] = React.useState(initialProgressPct)
   const [serial, setSerial] = React.useState(certificateSerial)
+  const [assessmentPending, setAssessmentPending] = React.useState(initialAssessmentPending)
   const [pending, setPending] = React.useState<string | null>(null)
   const [error, setError] = React.useState('')
   const [tab, setTab] = React.useState<TabKey>('modules')
@@ -127,6 +146,21 @@ export function CoursePlayer({
     return Object.fromEntries(modules.map((m) => [m.id, m.id === activeModuleId]))
   })
 
+  // The lesson to auto-play once mounted — set only when we advanced into it from
+  // the end-of-video "Up next" card, so manual selections never autoplay.
+  const [autoPlayLessonId, setAutoPlayLessonId] = React.useState<string | null>(null)
+
+  // Manual navigation (sidebar, prev/next) clears any pending autoplay.
+  function selectLesson(lessonId: string) {
+    setActiveId(lessonId)
+    setAutoPlayLessonId(null)
+  }
+
+  function playNextLesson(lessonId: string) {
+    setActiveId(lessonId)
+    setAutoPlayLessonId(lessonId)
+  }
+
   const doneSet = React.useMemo(() => new Set(done), [done])
   const activeIndex = flat.findIndex((f) => f.lesson.id === activeId)
   const active = activeIndex >= 0 ? flat[activeIndex] : null
@@ -141,9 +175,8 @@ export function CoursePlayer({
     setOpen((o) => (o[entry.moduleId] ? o : { ...o, [entry.moduleId]: true }))
   }, [activeId, flat])
 
-  async function toggleLesson(lessonId: string) {
+  async function markLesson(lessonId: string, completed: boolean) {
     if (pending) return
-    const completed = !doneSet.has(lessonId)
     const snapshot = done
 
     setPending(lessonId)
@@ -161,6 +194,7 @@ export function CoursePlayer({
 
       setProgressPct(data.progressPct)
       if (data.certificate?.serial) setSerial(data.certificate.serial)
+      setAssessmentPending(Boolean(data.assessmentPending))
       // Refresh the server tree so the rest of the dashboard sees the new number.
       router.refresh()
     } catch (err) {
@@ -170,6 +204,52 @@ export function CoursePlayer({
       setPending(null)
     }
   }
+
+  function toggleLesson(lessonId: string) {
+    void markLesson(lessonId, !doneSet.has(lessonId))
+  }
+
+  // A live, client-side mirror of each lesson's watch state. Seeded from the
+  // server on load, then kept current as the learner watches — so switching to
+  // another lesson and back within the same session resumes from where they
+  // just paused, not from where the page first loaded.
+  const watchRef = React.useRef(watch)
+
+  // Fire-and-forget save of partial watch state; never surfaces an error to the
+  // learner (it's best-effort resume data, not their completion). The player
+  // keeps callbacks in a ref, so these don't need to be referentially stable.
+  function saveWatch(data: WatchProgress) {
+    watchRef.current = {
+      ...watchRef.current,
+      [data.lessonId]: {
+        positionSec: data.positionSec,
+        segments: data.segments,
+        watchedPct: data.watchedPct,
+      },
+    }
+    fetch('/api/progress/watch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      keepalive: true,
+    }).catch(() => {})
+  }
+
+  // The video crossed the watch threshold — mark it complete if it isn't already.
+  function autoComplete(lessonId: string) {
+    if (doneSet.has(lessonId)) return
+    void markLesson(lessonId, true)
+  }
+
+  // Whether anything in this course can be saved offline — downloadable lessons
+  // (managed/direct video with a download source) plus every study material.
+  // Drives the "Save offline" button's visibility.
+  const downloadableCount = React.useMemo(() => {
+    const lessons = modules
+      .flatMap((m) => m.lessons)
+      .filter((l) => isDownloadable(resolveLessonVideo(l))).length
+    return lessons + materials.length
+  }, [modules, materials])
 
   const materialsByType = React.useMemo(() => {
     const groups = new Map<string, PlayerMaterial[]>()
@@ -207,6 +287,17 @@ export function CoursePlayer({
                   Certificate issued
                 </Badge>
               )}
+              <div className="ml-auto flex items-center gap-2">
+                {downloadableCount > 0 && (
+                  <OfflineDownloads courseId={courseId} courseTitle={courseTitle} />
+                )}
+                <TutorPanel
+                  courseId={courseId}
+                  courseTitle={courseTitle}
+                  userName={userName}
+                  lessonHint={active?.lesson.title ?? null}
+                />
+              </div>
             </div>
 
             <h2 className="mt-1.5 text-balance font-display text-xl font-extrabold tracking-tight sm:text-2xl">
@@ -223,6 +314,19 @@ export function CoursePlayer({
               <span className="tabular-nums text-primary-700 dark:text-primary-300">{progressPct}%</span>
             </div>
             <Progress value={progressPct} holo />
+            {assessmentPending && !serial && (
+              <button
+                type="button"
+                onClick={() => setTab('tests')}
+                className="mt-2 flex w-full items-start gap-1.5 rounded-lg border border-amber-200 bg-amber-50 p-2 text-left text-[11.5px] font-medium text-amber-800 transition-colors hover:border-amber-300 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200"
+              >
+                <ClipboardList className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>
+                  Lessons done — <span className="font-bold underline">pass every test</span> to unlock
+                  your certificate.
+                </span>
+              </button>
+            )}
             <div className="mt-2.5 flex flex-wrap gap-2">
               <Link
                 href={`/courses/${courseSlug}`}
@@ -386,7 +490,7 @@ export function CoursePlayer({
 
                                   <button
                                     type="button"
-                                    onClick={() => setActiveId(l.id)}
+                                    onClick={() => selectLesson(l.id)}
                                     aria-current={selected ? 'true' : undefined}
                                     className="flex min-w-0 flex-1 items-center gap-2 py-2.5 text-left"
                                   >
@@ -506,7 +610,7 @@ export function CoursePlayer({
                   </ul>
                 ) : (
                   <p className="card-base p-6 text-center text-sm text-muted-foreground">
-                    This course has no quizzes yet.
+                    This course has no online tests yet. (Uploaded question papers appear under Study Material.)
                   </p>
                 )}
               </div>
@@ -521,7 +625,19 @@ export function CoursePlayer({
               {active.lesson.type === 'READING' ? (
                 <ReadingHeader lesson={active.lesson} moduleTitle={active.moduleTitle} />
               ) : (
-                <PlayerPanel lesson={active.lesson} />
+                <LessonVideo
+                  key={active.lesson.id}
+                  lesson={active.lesson}
+                  initialPositionSec={watchRef.current[active.lesson.id]?.positionSec ?? 0}
+                  initialSegments={watchRef.current[active.lesson.id]?.segments ?? ''}
+                  initialWatchedPct={watchRef.current[active.lesson.id]?.watchedPct ?? 0}
+                  alreadyComplete={isDone}
+                  onProgress={saveWatch}
+                  onReachComplete={autoComplete}
+                  nextLabel={next?.lesson.title ?? null}
+                  onPlayNext={next ? () => playNextLesson(next.lesson.id) : undefined}
+                  autoPlay={autoPlayLessonId === active.lesson.id}
+                />
               )}
 
               <div className="p-4 sm:p-5">
@@ -545,6 +661,10 @@ export function CoursePlayer({
                   )
                 )}
 
+                {active.lesson.type !== 'READING' && active.lesson.transcript && (
+                  <LessonTranscript transcript={active.lesson.transcript} />
+                )}
+
                 {/* ------------------------------------ complete + nav */}
                 <div className="mt-6 flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center">
                   <Button
@@ -565,7 +685,7 @@ export function CoursePlayer({
                       variant="outline"
                       size="sm"
                       disabled={!prev}
-                      onClick={() => prev && setActiveId(prev.lesson.id)}
+                      onClick={() => prev && selectLesson(prev.lesson.id)}
                       className="flex-1 sm:flex-none"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
@@ -576,7 +696,7 @@ export function CoursePlayer({
                       variant="outline"
                       size="sm"
                       disabled={!next}
-                      onClick={() => next && setActiveId(next.lesson.id)}
+                      onClick={() => next && selectLesson(next.lesson.id)}
                       className="flex-1 sm:flex-none"
                     >
                       Next
@@ -634,52 +754,4 @@ function ReadingHeader({ lesson, moduleTitle }: { lesson: PlayerLesson; moduleTi
   )
 }
 
-/** Styled stand-in for the video/live player — no third-party embeds. */
-function PlayerPanel({ lesson }: { lesson: PlayerLesson }) {
-  const live = lesson.type === 'LIVE'
-  const Icon = live ? Radio : MonitorPlay
-
-  return (
-    <div
-      className={cn(
-        'relative grid aspect-video w-full place-items-center overflow-hidden bg-gradient-to-br',
-        live
-          ? 'from-cyan-600 via-primary-700 to-holo-indigo'
-          : 'from-primary-900 via-primary-700 to-holo-violet',
-      )}
-    >
-      <div
-        aria-hidden
-        className="absolute inset-0 opacity-25 [background-image:repeating-radial-gradient(circle_at_15%_120%,rgba(255,255,255,.45)_0,rgba(255,255,255,.45)_1px,transparent_1px,transparent_26px)]"
-      />
-      <div aria-hidden className="absolute -right-10 -top-12 h-48 w-48 rounded-full bg-white/20 blur-3xl" />
-      <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
-
-      <div className="relative flex flex-col items-center px-6 text-center">
-        <span
-          aria-hidden
-          className="grid h-16 w-16 place-items-center rounded-full bg-white/90 text-primary-700 shadow-lift transition-transform duration-500 ease-spring hover:scale-105"
-        >
-          <Play className="ml-1 h-7 w-7 fill-current" />
-        </span>
-        <p className="mt-4 text-sm font-bold text-white drop-shadow-sm">
-          {live ? 'Live classroom session' : 'Lesson video'}
-        </p>
-        <p className="mt-1 text-[11.5px] text-white/75">
-          {live
-            ? 'The classroom link and recording appear here at class time.'
-            : 'Video streaming is not attached in this environment.'}
-        </p>
-      </div>
-
-      <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-        <Icon className="h-3 w-3" />
-        {lessonTypeLabel(lesson.type)}
-      </span>
-      <span className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-full bg-black/35 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
-        <Clock className="h-3 w-3" />
-        {lesson.durationMin} min
-      </span>
-    </div>
-  )
-}
+/* The video / live player and the transcript panel now live in ./lesson-media. */

@@ -83,6 +83,27 @@
   }
 }
 
+@layer base {
+  /* A blinking text caret only belongs where you actually type. The active tab
+     is a focusable <button>, and focusable-but-not-editable elements were
+     flashing a caret (white inside the dark pill, dark on light). Hide the caret
+     everywhere and restore it only on real text inputs — mouse cursors are left
+     untouched. */
+  * {
+    caret-color: transparent;
+  }
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable='false']) {
+    caret-color: auto;
+  }
+  /* The native "clear" (×) button inside a type=search input should read as
+     clickable, not as a text caret. */
+  input[type='search']::-webkit-search-cancel-button {
+    cursor: pointer;
+  }
+}
+
 @layer components {
   /* ------------------------------------------------------------- glass */
   .glass {
@@ -176,12 +197,18 @@
       rgba(255, 255, 255, 0.55) 50%,
       transparent 100%
     );
-    transform: translateX(-140%) skewX(-18deg);
-    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    /* Parked fully off the left edge AND held at opacity 0 so no bright sliver
+       peeks at rest — the sheen only exists during the hover sweep. */
+    transform: translateX(-160%) skewX(-18deg);
+    opacity: 0;
+    transition:
+      transform 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.25s ease;
     pointer-events: none;
   }
   .holo-sheen:hover::before {
     transform: translateX(260%) skewX(-18deg);
+    opacity: 1;
   }
 
   /* --------------------------------------------------- gradient wordmark */
@@ -192,6 +219,14 @@
   .dark .holo-text {
     background-image: linear-gradient(120deg, #60a5fa 0%, #818cf8 50%, #a5b4fc 100%);
   }
+  /* Wordmark for the dark navy hero sections. holo-text's default gradient is
+     navy→indigo (great on a light page) but blends into the dark hero, so this
+     variant uses bright pastels that stay legible on the deep-blue ground in
+     both themes. */
+  .holo-text-bright {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(120deg, #7dd3fc 0%, #c4b5fd 50%, #f0abfc 100%);
+  }
 
   /* -------------------------------------------------------- 3D tilt card */
   .tilt-scene {
@@ -200,7 +235,13 @@
   .tilt-card {
     transform-style: preserve-3d;
     transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: transform;
+    /* Deliberately NOT `will-change: transform`. That hint pins the layer's
+       raster scale to 1×, so the hover scale/tilt magnifies a 1× text bitmap and
+       small text reads blurry the whole time the card is hovered. Leaving it off
+       lets the browser re-rasterise the settled transformed state at full
+       resolution, so text stays crisp. `backface-visibility: hidden` reinforces
+       clean text under the 3D transform. Do not re-add will-change here. */
+    backface-visibility: hidden;
   }
   .tilt-layer {
     transform: translateZ(38px);
@@ -233,6 +274,12 @@
     overflow: hidden;
     pointer-events: none;
     z-index: 0;
+    /* Fade the colour field before it reaches the edges. Without this, a blob
+       seeded off-screen (e.g. left:-8%) gets hard-clipped at x=0 and its blurred
+       edge shows as a bright vertical seam — the "light leakage" at the hero's
+       left edge. Masking the container removes the clip edge entirely. */
+    -webkit-mask-image: radial-gradient(115% 115% at 50% 40%, #000 45%, transparent 88%);
+    mask-image: radial-gradient(115% 115% at 50% 40%, #000 45%, transparent 88%);
   }
   /* Static colour wash. Blurred fields read as depth; drifting ones read as noise.
      Light and dark need very different amounts — this is not symmetric.
@@ -291,6 +338,35 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+  /* Thin scrollbar for tight columns like the admin sidebar nav.
+     WebKit/Blink: the pseudo-element controls width — but only when the
+     standard `scrollbar-width` is NOT set (otherwise Chromium ignores it),
+     so that property is scoped to Firefox below. */
+  .scrollbar-slim::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  .scrollbar-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-slim::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+  /* Brighten toward white when hovering the thumb or anywhere in the column. */
+  .scrollbar-slim::-webkit-scrollbar-thumb:hover,
+  .scrollbar-slim:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.7);
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .scrollbar-slim {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+    .scrollbar-slim:hover {
+      scrollbar-color: rgba(255, 255, 255, 0.7) transparent;
+    }
   }
   /* Fades the edges of horizontally scrolling rails. */
   .mask-fade-x {

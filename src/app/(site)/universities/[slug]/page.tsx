@@ -3,9 +3,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import {
   ChevronRight, MapPin, CalendarDays, Users, BookOpen, BadgeCheck, Award, Globe,
-  MessageSquare, ArrowRight, GraduationCap, Headset, Building2,
+  MessageSquare, ArrowRight, GraduationCap, Headset, Building2, Info,
 } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
+import { getCurrentUser } from '@/lib/auth'
+import { listedCourseWhere } from '@/lib/visibility'
+import { LeadForm } from '@/components/lead/lead-form'
 import { CourseCard } from '@/components/course/course-card'
 import { UniversityMark } from '@/components/course/course-thumb'
 import { Badge } from '@/components/ui/badge'
@@ -108,11 +111,26 @@ export default async function UniversityProfilePage({
   const university = await prisma.university.findUnique({
     where: { slug },
     include: {
-      courses: { select: courseSelect, orderBy: [{ featured: 'desc' }, { rating: 'desc' }] },
+      courses: {
+        where: listedCourseWhere,
+        select: courseSelect,
+        orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
+      },
     },
   })
 
-  if (!university) notFound()
+  // Active partners AND directory listings have a public profile; internal
+  // prospects (not listed) 404 until an operator lists or activates them.
+  if (!university || (university.partnerStatus !== 'ACTIVE' && !university.listed)) notFound()
+
+  // A listed non-partner: shown for information + lead-gen, not transactable.
+  const isDirectory = university.partnerStatus !== 'ACTIVE'
+
+  // Pre-fill the callback form for signed-in visitors; anonymous is fine too.
+  const viewer = await getCurrentUser()
+  const leadDefaults = viewer
+    ? { name: viewer.name, email: viewer.email, phone: viewer.phone ?? undefined }
+    : undefined
 
   const reviews = await prisma.review.findMany({
     where: { course: { universityId: university.id } },
@@ -131,57 +149,138 @@ export default async function UniversityProfilePage({
     ? `NAAC ${university.naacGrade}`
     : (approvals[0] ?? 'Recognised')
 
+  // Curated "at a glance" bullets, or sensible ones derived from the facts.
+  const curatedHighlights = asList(university.highlights)
+  const highlights = curatedHighlights.length
+    ? curatedHighlights
+    : ([
+        approvals.includes('UGC Entitled') || approvals.some((a) => /ugc/i.test(a))
+          ? 'UGC-entitled — recognised for jobs, higher study and government exams'
+          : null,
+        university.naacGrade ? `NAAC ${university.naacGrade} accredited` : null,
+        `Established in ${university.estYear}, based in ${university.city}`,
+        university.students ? `${formatCount(university.students)} learners` : null,
+        university.programs ? `${university.programs}+ programmes offered` : null,
+        'Online learning with live and recorded classes',
+      ].filter(Boolean) as string[])
+
+  const rankings = asList(university.rankings)
+
+  // Paragraphs for the About write-up (supports multi-paragraph copy).
+  const aboutParagraphs = university.about.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)
+
   const tabs: UniversityTabItem[] = [
     {
       id: 'about',
       label: 'About',
       content: (
         <div className="space-y-5">
+          {isDirectory && (
+            <Panel title="Get free admission help" className="holo-ring">
+              <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-[12.5px] leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                <Info aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>
+                  <strong>Shiksha Sarthi is not affiliated with {university.name}.</strong> This is an
+                  informational directory listing — you can&rsquo;t enrol here through us. Share your
+                  details and our counsellors will guide you to a recognised{' '}
+                  <strong className="text-foreground">partner university</strong>, often faster and with
+                  scholarships.
+                </span>
+              </div>
+              <LeadForm
+                source="directory"
+                interestedUniversityId={university.id}
+                defaults={leadDefaults}
+                submitLabel="Get admission help"
+              />
+            </Panel>
+          )}
+
           <Panel title={`About ${university.shortName}`}>
-            <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
-              {university.about}
-            </p>
+            <div className="space-y-3.5 text-pretty text-sm leading-relaxed text-muted-foreground">
+              {aboutParagraphs.map((para, i) => (
+                <p key={i}>{para}</p>
+              ))}
+            </div>
 
             <dl className="mt-5 grid gap-3 sm:grid-cols-2">
               {[
                 { icon: CalendarDays, label: 'Established', value: String(university.estYear) },
-                { icon: MapPin, label: 'Campus', value: `${university.city}, ${university.state}` },
-                { icon: BookOpen, label: 'Programs on Academia Global', value: String(courses.length) },
-                { icon: Users, label: 'Learners Enrolled', value: formatCount(university.students) },
-              ].map((row) => (
-                <div
-                  key={row.label}
-                  className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-3.5"
-                >
-                  <row.icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
-                  <div className="min-w-0">
-                    <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                      {row.label}
-                    </dt>
-                    <dd className="mt-0.5 text-[13px] font-bold">{row.value}</dd>
-                  </div>
-                </div>
-              ))}
+                { icon: MapPin, label: 'Location', value: `${university.city}, ${university.state}` },
+                university.naacGrade
+                  ? { icon: Award, label: 'NAAC Grade', value: university.naacGrade }
+                  : null,
+                university.programs
+                  ? { icon: BookOpen, label: 'Programmes Offered', value: `${university.programs}+` }
+                  : null,
+                { icon: Users, label: 'Learners', value: formatCount(university.students) },
+                { icon: BookOpen, label: 'On Shiksha Sarthi', value: `${courses.length} programme${courses.length === 1 ? '' : 's'}` },
+              ]
+                .filter((r): r is { icon: typeof CalendarDays; label: string; value: string } => r !== null)
+                .map((row) => {
+                  const Icon = row.icon
+                  return (
+                    <div
+                      key={row.label}
+                      className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-3.5"
+                    >
+                      <Icon aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
+                      <div className="min-w-0">
+                        <dt className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          {row.label}
+                        </dt>
+                        <dd className="mt-0.5 text-[13px] font-bold">{row.value}</dd>
+                      </div>
+                    </div>
+                  )
+                })}
             </dl>
+
+            {university.website && (
+              <a
+                href={university.website}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-bold text-primary-600 hover:underline"
+              >
+                <Globe aria-hidden className="h-3.5 w-3.5" />
+                Visit the official website
+              </a>
+            )}
           </Panel>
 
-          <Panel title="Why Students Choose It">
+          <Panel title="Highlights">
             <ul className="grid gap-2.5 sm:grid-cols-2">
-              {[
-                'Degrees recognised on par with on-campus programs',
-                'Learn entirely online with recorded and live sessions',
-                'Dedicated academic mentors and doubt-clearing support',
-                'Flexible examination slots with online proctoring',
-                'Digital library, e-journals and case-study repositories',
-                'Placement and career services for enrolled learners',
-              ].map((item) => (
+              {highlights.map((item) => (
                 <li key={item} className="flex items-start gap-2.5 text-[13px]">
                   <BadgeCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-accent-green" />
                   <span className="font-medium leading-snug">{item}</span>
                 </li>
               ))}
             </ul>
+            {isDirectory && (
+              <p className="mt-3 text-[11.5px] text-muted-foreground">
+                Compiled from public information. Confirm current details with {university.shortName}.
+              </p>
+            )}
           </Panel>
+
+          {rankings.length > 0 && (
+            <Panel title="Rankings & Recognitions">
+              <ul className="space-y-2.5">
+                {rankings.map((r) => (
+                  <li key={r} className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-3">
+                    <Award aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />
+                    <span className="text-[13px] font-medium leading-snug">{r}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[11.5px] text-muted-foreground">
+                Rankings and recognitions as published by the institution and ranking bodies. Verify
+                the latest positions on the official website.
+              </p>
+            </Panel>
+          )}
         </div>
       ),
     },
@@ -235,15 +334,27 @@ export default async function UniversityProfilePage({
     },
     {
       id: 'programs',
-      label: `Programs (${courses.length})`,
-      content:
-        courses.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {courses.map((c) => (
-              <CourseCard key={c.id} course={c} />
-            ))}
-          </div>
-        ) : (
+      label: 'Programs',
+      content: (
+        <>
+          {isDirectory && (
+            <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-[12.5px] leading-relaxed text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+              <Info className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                <strong>Shiksha Sarthi is not affiliated with {university.name}.</strong> This is an
+                informational directory listing — you can&rsquo;t enrol here through us. Open any
+                programme and request free admission help, and our counsellors will guide you to a
+                recognised partner university.
+              </span>
+            </div>
+          )}
+          {courses.length > 0 ? (
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {courses.map((c) => (
+                <CourseCard key={c.id} course={c} />
+              ))}
+            </div>
+          ) : (
           <div className="card-base flex flex-col items-center gap-3 px-6 py-14 text-center">
             <GraduationCap aria-hidden className="h-9 w-9 text-muted-foreground/50" />
             <h3 className="text-base font-extrabold">No programs listed yet</h3>
@@ -254,7 +365,9 @@ export default async function UniversityProfilePage({
               Browse all courses
             </Link>
           </div>
-        ),
+          )}
+        </>
+      ),
     },
     {
       id: 'reviews',
@@ -375,9 +488,20 @@ export default async function UniversityProfilePage({
                 <Headset className="h-6 w-6 text-white" />
               </span>
               <p className="flex-1 text-pretty text-[13px] leading-relaxed text-muted-foreground">
-                Admissions for {university.shortName} run through Academia Global. Our counsellors
-                can walk you through eligibility, fee plans, scholarships and the documents you
-                need — at no cost.
+                {isDirectory ? (
+                  <>
+                    Shiksha Sarthi isn&rsquo;t affiliated with {university.shortName}, so you can&rsquo;t
+                    enrol here through us. Our counsellors can still help you get admission to a
+                    recognised partner university — eligibility, fee plans, scholarships and documents,
+                    at no cost.
+                  </>
+                ) : (
+                  <>
+                    Admissions for {university.shortName} run through Shiksha Sarthi. Our counsellors
+                    can walk you through eligibility, fee plans, scholarships and the documents you
+                    need — at no cost.
+                  </>
+                )}
               </p>
               <Link
                 href="/courses"

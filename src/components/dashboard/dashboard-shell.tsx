@@ -3,16 +3,19 @@
 import * as React from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import {
   Video,
   LayoutDashboard, BookOpen, GraduationCap, FolderOpen, PenSquare, ClipboardList,
-  Award, User as UserIcon, LifeBuoy, Menu, X, Search, Bell, ChevronDown, LogOut,
-  PanelLeftClose, PanelLeft, Home, Compass,
+  Award, FileText, User as UserIcon, LifeBuoy, Menu, X, Search, ChevronDown, LogOut,
+  PanelLeftClose, PanelLeft, Home, Compass, Rocket, Heart, Target, Receipt,
 } from 'lucide-react'
 import { Logo } from '@/components/layout/logo'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { MobileTabBar } from '@/components/layout/mobile-tabbar'
+import { NotificationBell } from './notification-bell'
 import { cn, initials } from '@/lib/utils'
+import { useMountTransition } from '@/lib/use-mount-transition'
 
 export type ShellUser = {
   id: string
@@ -21,14 +24,9 @@ export type ShellUser = {
   role: string
 }
 
-export type ShellNotification = {
-  title: string
-  body: string
-  href: string
-}
-
 type NavItem = {
-  label: string
+  /** Message key under dashboard.nav.* for the label. */
+  key?: string
   href: string
   icon: React.ElementType
   /** Active only on an exact pathname match. */
@@ -38,39 +36,51 @@ type NavItem = {
 }
 
 const NAV: NavItem[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
-  { label: 'My Courses', href: '/dashboard/learn', icon: BookOpen, exact: true },
-  { label: 'My Learning', href: '/dashboard/learn/continue', icon: GraduationCap, prefix: '/dashboard/learn/' },
-  { label: 'Live Classes', href: '/dashboard/live', icon: Video },
-  { label: 'My Academics', href: '/dashboard/academics', icon: GraduationCap },
-  { label: 'Study Material', href: '/dashboard/materials', icon: FolderOpen },
-  { label: 'Assignments', href: '/dashboard/assignments', icon: PenSquare },
-  { label: 'Tests & Exams', href: '/dashboard/tests', icon: ClipboardList },
-  { label: 'Certificates', href: '/dashboard/certificates', icon: Award },
-  { label: 'Profile', href: '/dashboard/profile', icon: UserIcon },
-  { label: 'Support', href: '/dashboard/support', icon: LifeBuoy },
+  { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard, exact: true },
+  { key: 'myCourses', href: '/dashboard/learn', icon: BookOpen, exact: true },
+  { key: 'myLearning', href: '/dashboard/learn/continue', icon: GraduationCap, prefix: '/dashboard/learn/' },
+  { key: 'live', href: '/dashboard/live', icon: Video },
+  { key: 'academics', href: '/dashboard/academics', icon: GraduationCap },
+  { key: 'materials', href: '/dashboard/materials', icon: FolderOpen },
+  { key: 'assignments', href: '/dashboard/assignments', icon: PenSquare },
+  { key: 'tests', href: '/dashboard/tests', icon: ClipboardList },
+  { key: 'certificates', href: '/dashboard/certificates', icon: Award },
+  { key: 'billing', href: '/dashboard/billing', icon: Receipt },
+  { key: 'goals', href: '/dashboard/goals', icon: Target },
+  { key: 'saved', href: '/dashboard/saved', icon: Heart },
+  { key: 'resume', href: '/dashboard/resume', icon: FileText },
+  { key: 'career', href: '/dashboard/career', icon: Rocket },
+  { key: 'profile', href: '/dashboard/profile', icon: UserIcon },
+  { key: 'support', href: '/dashboard/support', icon: LifeBuoy },
 ]
 
-const TITLES: { prefix: string; title: string; exact?: boolean }[] = [
-  { prefix: '/dashboard', title: 'Dashboard', exact: true },
-  { prefix: '/dashboard/learn', title: 'My Courses', exact: true },
-  { prefix: '/dashboard/learn/', title: 'My Learning' },
-  { prefix: '/dashboard/live', title: 'Live Classes' },
-  { prefix: '/dashboard/academics', title: 'My Academics' },
-  { prefix: '/dashboard/materials', title: 'Study Material' },
-  { prefix: '/dashboard/assignments', title: 'Assignments' },
-  { prefix: '/dashboard/tests', title: 'Tests & Exams' },
-  { prefix: '/dashboard/certificates', title: 'Certificates' },
-  { prefix: '/dashboard/profile', title: 'Profile' },
-  { prefix: '/dashboard/support', title: 'Support' },
+// Header title per route. `tkey` is a path under the dashboard namespace; most
+// reuse the nav label, a few (Goals) differ.
+const TITLES: { prefix: string; tkey: string; exact?: boolean }[] = [
+  { prefix: '/dashboard', tkey: 'nav.dashboard', exact: true },
+  { prefix: '/dashboard/learn', tkey: 'nav.myCourses', exact: true },
+  { prefix: '/dashboard/learn/', tkey: 'nav.myLearning' },
+  { prefix: '/dashboard/live', tkey: 'nav.live' },
+  { prefix: '/dashboard/academics', tkey: 'nav.academics' },
+  { prefix: '/dashboard/materials', tkey: 'nav.materials' },
+  { prefix: '/dashboard/assignments', tkey: 'nav.assignments' },
+  { prefix: '/dashboard/tests', tkey: 'nav.tests' },
+  { prefix: '/dashboard/certificates', tkey: 'nav.certificates' },
+  { prefix: '/dashboard/billing', tkey: 'nav.billing' },
+  { prefix: '/dashboard/goals', tkey: 'shell.goalsTitle' },
+  { prefix: '/dashboard/saved', tkey: 'nav.saved' },
+  { prefix: '/dashboard/resume', tkey: 'nav.resume' },
+  { prefix: '/dashboard/career', tkey: 'nav.career' },
+  { prefix: '/dashboard/profile', tkey: 'nav.profile' },
+  { prefix: '/dashboard/support', tkey: 'nav.support' },
 ]
 
-function pageTitle(pathname: string) {
+function pageTitleKey(pathname: string) {
   // Entries are ordered least → most specific, so the last match wins.
   const matches = TITLES.filter((t) =>
     t.exact ? pathname === t.prefix : pathname.startsWith(t.prefix),
   )
-  return matches.length ? matches[matches.length - 1].title : 'Dashboard'
+  return matches.length ? matches[matches.length - 1].tkey : 'nav.dashboard'
 }
 
 function isActive(item: NavItem, pathname: string) {
@@ -81,20 +91,23 @@ function isActive(item: NavItem, pathname: string) {
 
 export function DashboardShell({
   user,
-  notifications,
+  initialUnread,
   children,
 }: {
   user: ShellUser
-  notifications: ShellNotification[]
+  initialUnread: number
   children: React.ReactNode
 }) {
+  const t = useTranslations('dashboard')
   const pathname = usePathname()
   const router = useRouter()
 
   const [collapsed, setCollapsed] = React.useState(false)
   const [drawer, setDrawer] = React.useState(false)
-  const [bell, setBell] = React.useState(false)
+  // Keeps the panel mounted while it slides back out.
+  const { mounted: drawerMounted, visible: drawerVisible } = useMountTransition(drawer)
   const [menu, setMenu] = React.useState(false)
+  const menuRef = React.useRef<HTMLDivElement>(null)
   const [q, setQ] = React.useState('')
 
   React.useEffect(() => {
@@ -120,7 +133,6 @@ export function DashboardShell({
   // Any navigation closes every transient surface.
   React.useEffect(() => {
     setDrawer(false)
-    setBell(false)
     setMenu(false)
   }, [pathname])
 
@@ -135,12 +147,23 @@ export function DashboardShell({
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape') return
       setDrawer(false)
-      setBell(false)
       setMenu(false)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
+  // Dismiss the account menu on an outside pointer-down. A rendered backdrop
+  // can't do this reliably here: the blurred header is a containing block for
+  // fixed children, so a "full-screen" overlay only covers the header strip.
+  React.useEffect(() => {
+    if (!menu) return
+    const onDown = (e: PointerEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [menu])
 
   function submitSearch(e: React.FormEvent) {
     e.preventDefault()
@@ -148,7 +171,7 @@ export function DashboardShell({
     router.push(term ? `/dashboard/materials?q=${encodeURIComponent(term)}` : '/dashboard/materials')
   }
 
-  const title = pageTitle(pathname)
+  const title = t(pageTitleKey(pathname))
 
   return (
     <div className="min-h-dvh bg-background">
@@ -164,11 +187,11 @@ export function DashboardShell({
           <Logo compact={collapsed} />
         </div>
 
-        <nav aria-label="Student dashboard" className="flex-1 overflow-y-auto p-3">
+        <nav aria-label={t('shell.navAria')} className="flex-1 overflow-y-auto p-3">
           <ul className="space-y-1">
             {NAV.map((item) => (
-              <li key={item.label}>
-                <SideLink item={item} active={isActive(item, pathname)} collapsed={collapsed} />
+              <li key={item.key}>
+                <SideLink item={item} label={t(`nav.${item.key}`)} active={isActive(item, pathname)} collapsed={collapsed} />
               </li>
             ))}
           </ul>
@@ -178,14 +201,16 @@ export function DashboardShell({
           <ul className="space-y-1">
             <li>
               <SideLink
-                item={{ label: 'Browse Courses', href: '/courses', icon: Compass }}
+                item={{ href: '/courses', icon: Compass }}
+                label={t('nav.browseCourses')}
                 active={false}
                 collapsed={collapsed}
               />
             </li>
             <li>
               <SideLink
-                item={{ label: 'Back to Site', href: '/', icon: Home }}
+                item={{ href: '/', icon: Home }}
+                label={t('nav.backToSite')}
                 active={false}
                 collapsed={collapsed}
               />
@@ -198,8 +223,8 @@ export function DashboardShell({
             type="button"
             onClick={toggleCollapsed}
             aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
+            title={collapsed ? t('shell.expandSidebar') : t('shell.collapseSidebar')}
             className={cn(
               'flex h-10 items-center gap-2.5 rounded-xl px-3 text-[13px] font-semibold text-muted-foreground',
               'transition-colors hover:bg-muted hover:text-foreground',
@@ -207,31 +232,42 @@ export function DashboardShell({
             )}
           >
             {collapsed ? <PanelLeft className="h-4.5 w-4.5" /> : <PanelLeftClose className="h-4.5 w-4.5" />}
-            {!collapsed && 'Collapse'}
+            {!collapsed && t('shell.collapse')}
           </button>
         </div>
       </aside>
 
       {/* -------------------------------------------------- mobile drawer */}
-      {drawer && (
+      {drawerMounted && (
         <div className="fixed inset-0 z-[60] lg:hidden">
-          <div
-            className="absolute inset-0 bg-slate-950/55 backdrop-blur-sm animate-in fade-in"
+          {/* A real button, not a div: iOS Safari does not reliably fire click
+              on a plain non-interactive element, which breaks tap-to-close. */}
+          <button
+            type="button"
+            aria-label={t('shell.closeMenu')}
             onClick={() => setDrawer(false)}
-            aria-hidden
+            className={cn(
+              'absolute inset-0 h-full w-full cursor-pointer bg-slate-950/55 backdrop-blur-sm',
+              'transition-opacity duration-300 ease-spring will-change-[opacity]',
+              drawerVisible ? 'opacity-100' : 'opacity-0',
+            )}
           />
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Dashboard menu"
-            className="absolute inset-y-0 left-0 flex w-[84%] max-w-[300px] flex-col bg-background shadow-2xl animate-in slide-in-from-left duration-300"
+            aria-label={t('shell.menuAria')}
+            className={cn(
+              'absolute inset-y-0 left-0 flex w-[84%] max-w-[300px] flex-col bg-background shadow-2xl',
+              'transition-transform duration-300 ease-spring will-change-transform',
+              drawerVisible ? 'translate-x-0' : '-translate-x-full',
+            )}
           >
             <div className="flex h-16 items-center justify-between border-b border-border px-4">
               <Logo />
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
-                aria-label="Close menu"
+                aria-label={t('shell.closeMenu')}
                 className="grid h-9 w-9 place-items-center rounded-lg border border-border"
               >
                 <X className="h-4 w-4" />
@@ -248,11 +284,11 @@ export function DashboardShell({
               </div>
             </div>
 
-            <nav aria-label="Student dashboard" className="flex-1 overflow-y-auto p-3">
+            <nav aria-label={t('shell.navAria')} className="flex-1 overflow-y-auto p-3">
               <ul className="space-y-1">
                 {NAV.map((item) => (
-                  <li key={item.label}>
-                    <SideLink item={item} active={isActive(item, pathname)} collapsed={false} />
+                  <li key={item.key}>
+                    <SideLink item={item} label={t(`nav.${item.key}`)} active={isActive(item, pathname)} collapsed={false} />
                   </li>
                 ))}
               </ul>
@@ -261,10 +297,10 @@ export function DashboardShell({
 
               <ul className="space-y-1">
                 <li>
-                  <SideLink item={{ label: 'Browse Courses', href: '/courses', icon: Compass }} active={false} collapsed={false} />
+                  <SideLink item={{ href: '/courses', icon: Compass }} label={t('nav.browseCourses')} active={false} collapsed={false} />
                 </li>
                 <li>
-                  <SideLink item={{ label: 'Back to Site', href: '/', icon: Home }} active={false} collapsed={false} />
+                  <SideLink item={{ href: '/', icon: Home }} label={t('nav.backToSite')} active={false} collapsed={false} />
                 </li>
               </ul>
             </nav>
@@ -275,7 +311,7 @@ export function DashboardShell({
                 className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
               >
                 <LogOut className="h-4 w-4" />
-                Sign out
+                {t('shell.signOut')}
               </button>
             </form>
           </div>
@@ -294,7 +330,7 @@ export function DashboardShell({
             <button
               type="button"
               onClick={() => setDrawer(true)}
-              aria-label="Open menu"
+              aria-label={t('shell.openMenu')}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border text-muted-foreground lg:hidden"
             >
               <Menu className="h-4.5 w-4.5" />
@@ -310,8 +346,8 @@ export function DashboardShell({
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Search your material…"
-                  aria-label="Search your study material"
+                  placeholder={t('shell.searchPlaceholder')}
+                  aria-label={t('shell.searchAria')}
                   className="h-10 w-full rounded-xl border border-border bg-muted/60 pl-10 pr-3 text-sm outline-none transition-all duration-300 placeholder:text-muted-foreground/80 focus:border-primary-300 focus:bg-surface focus:ring-4 focus:ring-primary-500/10"
                 />
               </div>
@@ -321,58 +357,13 @@ export function DashboardShell({
               <ThemeToggle className="hidden h-10 w-10 sm:grid" />
 
               {/* ------------------------------------------ notifications */}
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => { setBell((v) => !v); setMenu(false) }}
-                  aria-expanded={bell}
-                  aria-haspopup="dialog"
-                  aria-label={`Notifications${notifications.length ? ` (${notifications.length} new)` : ''}`}
-                  className="relative grid h-10 w-10 place-items-center rounded-xl border border-border text-muted-foreground transition-colors hover:border-primary-300 hover:text-primary-600"
-                >
-                  <Bell className="h-4.5 w-4.5" />
-                  {notifications.length > 0 && (
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-accent-orange ring-2 ring-background" />
-                  )}
-                </button>
-
-                {bell && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setBell(false)} aria-hidden />
-                    <div
-                      role="dialog"
-                      aria-label="Notifications"
-                      className="absolute right-0 top-[calc(100%+8px)] z-20 w-[min(20rem,calc(100vw-2rem))] animate-scale-in origin-top-right overflow-hidden rounded-2xl border border-border bg-card shadow-lift"
-                    >
-                      <div className="border-b border-border bg-muted/50 px-4 py-3">
-                        <p className="text-sm font-bold">Notifications</p>
-                      </div>
-                      {notifications.length ? (
-                        <ul className="max-h-80 divide-y divide-border overflow-y-auto">
-                          {notifications.map((n) => (
-                            <li key={n.title}>
-                              <Link href={n.href} className="block px-4 py-3 transition-colors hover:bg-muted/60">
-                                <p className="text-[13px] font-bold">{n.title}</p>
-                                <p className="mt-0.5 text-xs text-muted-foreground">{n.body}</p>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="px-4 py-6 text-center text-sm text-muted-foreground">
-                          You&rsquo;re all caught up.
-                        </p>
-                      )}
-                    </div>
-                  </>
-                )}
-              </div>
+              <NotificationBell initialUnread={initialUnread} />
 
               {/* ------------------------------------------------- account */}
-              <div className="relative">
+              <div className="relative" ref={menuRef}>
                 <button
                   type="button"
-                  onClick={() => { setMenu((v) => !v); setBell(false) }}
+                  onClick={() => setMenu((v) => !v)}
                   aria-expanded={menu}
                   aria-haspopup="menu"
                   className="flex items-center gap-2 rounded-xl border border-border py-1 pl-1 pr-2 transition-colors hover:border-primary-300"
@@ -386,20 +377,19 @@ export function DashboardShell({
                 </button>
 
                 {menu && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} aria-hidden />
-                    <div
-                      role="menu"
-                      className="absolute right-0 top-[calc(100%+8px)] z-20 w-60 animate-scale-in origin-top-right overflow-hidden rounded-2xl border border-border bg-card shadow-lift"
-                    >
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-[calc(100%+8px)] z-20 w-60 animate-scale-in origin-top-right overflow-hidden rounded-2xl border border-border bg-card shadow-lift"
+                  >
                       <div className="border-b border-border bg-muted/50 p-3.5">
                         <p className="truncate text-sm font-bold">{user.name}</p>
                         <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                       </div>
                       <div className="p-1.5">
-                        <MenuLink href="/dashboard/profile" icon={UserIcon}>My Profile</MenuLink>
-                        <MenuLink href="/dashboard/certificates" icon={Award}>Certificates</MenuLink>
-                        <MenuLink href="/" icon={Home}>Back to Site</MenuLink>
+                        <MenuLink href="/dashboard/profile" icon={UserIcon}>{t('shell.myProfile')}</MenuLink>
+                        <MenuLink href="/dashboard/certificates" icon={Award}>{t('nav.certificates')}</MenuLink>
+                        <MenuLink href="/dashboard/billing" icon={Receipt}>{t('nav.billing')}</MenuLink>
+                        <MenuLink href="/" icon={Home}>{t('nav.backToSite')}</MenuLink>
                       </div>
                       <form action="/api/auth/logout" method="post" className="border-t border-border p-1.5">
                         <button
@@ -407,11 +397,10 @@ export function DashboardShell({
                           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-500/10"
                         >
                           <LogOut className="h-4 w-4" />
-                          Sign out
+                          {t('shell.signOut')}
                         </button>
                       </form>
-                    </div>
-                  </>
+                  </div>
                 )}
               </div>
             </div>
@@ -435,10 +424,12 @@ export function DashboardShell({
 
 function SideLink({
   item,
+  label,
   active,
   collapsed,
 }: {
   item: NavItem
+  label: string
   active: boolean
   collapsed: boolean
 }) {
@@ -447,7 +438,7 @@ function SideLink({
     <Link
       href={item.href}
       aria-current={active ? 'page' : undefined}
-      title={collapsed ? item.label : undefined}
+      title={collapsed ? label : undefined}
       className={cn(
         'group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[13.5px] font-semibold transition-all duration-300',
         collapsed && 'justify-center px-0',
@@ -463,7 +454,7 @@ function SideLink({
         />
       )}
       <Icon className={cn('h-4.5 w-4.5 shrink-0', active && 'text-primary-600 dark:text-primary-300')} />
-      {!collapsed && <span className="truncate">{item.label}</span>}
+      {!collapsed && <span className="truncate">{label}</span>}
     </Link>
   )
 }

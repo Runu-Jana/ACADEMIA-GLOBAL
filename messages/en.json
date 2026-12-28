@@ -1,0 +1,1434 @@
+{
+  "nav": {
+    "onlineDegrees": "Online Degrees",
+    "distanceDegrees": "Distance Degrees",
+    "regularDegrees": "Regular Degrees",
+    "partTimeCourses": "Part-Time Courses",
+    "paths": "Learning Paths",
+    "universities": "Universities",
+    "exams": "Exams",
+    "scholarships": "Scholarships",
+    "shop": "Shop",
+    "verifyCertificate": "Verify Certificate"
+  },
+  "header": {
+    "askSarthi": "Ask Sarthi",
+    "compare": "Compare",
+    "login": "Login",
+    "signUp": "Sign Up",
+    "cart": "Cart",
+    "search": "Search",
+    "searchPlaceholder": "Search for Courses, Universities, Exams…"
+  },
+  "language": {
+    "label": "Language",
+    "switchTo": "Switch language"
+  },
+  "home": {
+    "viewAll": "View All",
+    "hero": {
+      "badge": "India's most trusted virtual learning platform",
+      "title": "Continue your <accent>education journey</accent>",
+      "subtitle": "Left School or College? It's Never Too Late!",
+      "description": "We help you restart, continue and complete your education from 10th to PG and beyond — with UGC-entitled degrees, live classes and placement support.",
+      "ctaStart": "Start My Journey",
+      "degreeAwaits": "Your Degree Awaits",
+      "ugcEntitled": "UGC Entitled",
+      "stats": {
+        "universities": "Universities",
+        "courses": "Courses",
+        "students": "Students",
+        "trusted": "Trusted Platform"
+      },
+      "journey": {
+        "learn": "Learn",
+        "learnSub": "Choose your path",
+        "restart": "Restart",
+        "restartSub": "Get the right guidance",
+        "continue": "Continue",
+        "continueSub": "Enroll & Study",
+        "succeed": "Succeed",
+        "succeedSub": "Achieve your goals"
+      }
+    },
+    "journeyPicker": {
+      "heading": "Where did you stop?",
+      "supportHeading": "Your Journey, Our Support",
+      "stages": {
+        "before10": "Before\nClass 10",
+        "after10": "After\nClass 10",
+        "after12": "After\nClass 12",
+        "ugIncomplete": "UG\nIncomplete",
+        "pgIncomplete": "PG\nIncomplete",
+        "working": "Working\nProfessional"
+      },
+      "support": {
+        "ai": "AI Based Career Guidance",
+        "roadmap": "Personalized Study Roadmap",
+        "universities": "Top Universities & Courses",
+        "scholarships": "Scholarships & EMI Options",
+        "admission": "100% Admission Assistance"
+      }
+    },
+    "programs": {
+      "details": {
+        "browse": "Browse by category",
+        "popular": "Popular courses",
+        "empty": "No courses are listed here yet. Browse all courses instead.",
+        "allCourses": "View All Courses",
+        "home": "Home"
+      },
+      "eyebrow": "Programs",
+      "title": "Explore Programs",
+      "sub": "Every format of learning, from fully online degrees to on-campus programs — pick what fits your life.",
+      "online": {
+        "title": "Online Degree",
+        "sub": "Study Anytime, Anywhere",
+        "cta": "Explore Online Degrees",
+        "ug": "UG Online Degrees",
+        "pg": "PG Online Degrees",
+        "diploma": "Diploma Online",
+        "certificate": "Certificate Courses"
+      },
+      "distance": {
+        "title": "Distance Learning",
+        "sub": "UGC & DEB Approved Programs",
+        "cta": "Explore Distance Courses",
+        "ug": "UG Distance Degrees",
+        "pg": "PG Distance Degrees",
+        "diploma": "Diploma Courses",
+        "certificate": "Certificate Courses"
+      },
+      "regular": {
+        "title": "Regular Degree",
+        "sub": "On-Campus Programs from Top Universities",
+        "cta": "Explore Regular Degrees",
+        "engineering": "Engineering",
+        "medical": "Medical",
+        "law": "Law",
+        "management": "Management"
+      },
+      "partTime": {
+        "title": "Part-Time Courses",
+        "sub": "For Working Professionals & Busy Learners",
+        "cta": "Explore Part-Time Courses",
+        "weekend": "Weekend Programs",
+        "evening": "Evening Programs",
+        "hybrid": "Hybrid Programs",
+        "shortTerm": "Short Term Courses"
+      }
+    },
+    "featured": {
+      "eyebrow": "Trending",
+      "title": "Popular Courses This Month",
+      "sub": "Hand-picked programs from top UGC-entitled universities across India.",
+      "viewAllCourses": "View All Courses"
+    },
+    "restart": {
+      "title": "Restart, Continue & Complete Your Education",
+      "sub": "We have the right path for every learner.",
+      "counsellorSub": "Get instant answers to all your education & career questions.",
+      "paths": {
+        "class10": "Complete\nClass 10",
+        "class12": "Complete\nClass 12",
+        "graduation": "Complete\nGraduation",
+        "pg": "Complete\nPost Graduation",
+        "professional": "Professional\nCourses",
+        "skill": "Skill &\nCertificate Courses"
+      }
+    },
+    "universities": {
+      "eyebrow": "Institutions",
+      "title": "Top Universities & Institutions",
+      "prev": "Previous universities",
+      "next": "Next universities"
+    },
+    "exams": {
+      "title": "Popular Exams"
+    },
+    "trust": {
+      "ugcTitle": "UGC Approved",
+      "ugcSub": "Recognized Degrees",
+      "emiTitle": "Easy EMI Options",
+      "emiSub": "Flexible Installments",
+      "scholarshipsTitle": "Scholarships",
+      "scholarshipsSub": "For Eligible Students",
+      "secureTitle": "100% Secure",
+      "secureSub": "Admission Process",
+      "placementTitle": "Placement Support",
+      "placementSub": "Career Assistance",
+      "supportTitle": "24/7 Support",
+      "supportSub": "We are here to help"
+    },
+    "stories": {
+      "heading": "Success Stories",
+      "whyHeading": "Why Choose Shiksha Sarthi?",
+      "why": {
+        "universities": "1000+ Top Universities",
+        "courses": "1,00,000+ Courses & Programs",
+        "ai": "AI Powered Guidance",
+        "roadmap": "Personalized Roadmap",
+        "scholarships": "Scholarships & EMI Available",
+        "students": "Trusted by 10 Lakh+ Students"
+      },
+      "appHeading": "Download Our App",
+      "appSub": "Learn on the go. Anytime, Anywhere.",
+      "tip": "<b>Tip:</b> this site is an installable app — open the browser menu and choose “Add to Home Screen”."
+    },
+    "blog": {
+      "heading": "Latest from Our Blog",
+      "post1Title": "How to Complete Your Degree After Dropout?",
+      "post1Category": "Guidance",
+      "post2Title": "Best Online Degrees for Working Professionals",
+      "post2Category": "Online Learning",
+      "post3Title": "Top Government Exams after Graduation",
+      "post3Category": "Exams",
+      "ctaHeading": "Still Confused? We are here to help!",
+      "ctaSub": "Book a free counselling session with our experts and get a personalised roadmap.",
+      "ctaButton": "Book Free Session"
+    }
+  },
+  "courses": {
+    "home": "Home",
+    "courses": "Courses",
+    "heroTitle": "Find the <accent>right program</accent> for you",
+    "heroSub": "{total} UGC-entitled programs from India's leading universities — filter by level, mode, duration, fees and rating.",
+    "allCourses": "All Courses",
+    "searchResults": "Search Results for “{q}”",
+    "found": "{count, plural, one {# Course} other {# Courses}} Found",
+    "pageOf": "Page {page} of {total}",
+    "emptyTitle": "No courses match your filters",
+    "emptyWithQuery": "We couldn't find anything for “{q}”. Try a broader search term or loosen a filter.",
+    "emptyNoQuery": "Try widening your fee range or removing a filter to see more programs.",
+    "clearAllFilters": "Clear All Filters",
+    "prev": "Previous",
+    "next": "Next",
+    "goToPage": "Go to page {n}",
+    "pagesLabel": "Course results pages",
+    "searchPlaceholder": "Search courses, streams or universities…",
+    "searchLabel": "Search courses",
+    "searchButton": "Search",
+    "refine": "Refine Your Search",
+    "filters": "Filters",
+    "showResults": "{count, plural, one {Show # Result} other {Show # Results}}",
+    "active": "Active",
+    "clearAll": "Clear all",
+    "sortLabel": "Sort courses",
+    "removeFilter": "Remove filter",
+    "closeFilters": "Close filters",
+    "groups": {
+      "level": "Course Level",
+      "mode": "Delivery Mode",
+      "duration": "Duration",
+      "fee": "Fees Range",
+      "rating": "Rating",
+      "stream": "Stream",
+      "minRating": "Minimum rating"
+    },
+    "sort": {
+      "relevance": "Most Relevant",
+      "fee-asc": "Fees: Low to High",
+      "fee-desc": "Fees: High to Low",
+      "rating": "Highest Rated",
+      "newest": "Newest First"
+    },
+    "level": {
+      "UG": "Undergraduate",
+      "PG": "Postgraduate",
+      "DIPLOMA": "Diploma",
+      "CERTIFICATE": "Certificate",
+      "INTEGRATED": "Integrated"
+    },
+    "mode": {
+      "ONLINE": "Online",
+      "DISTANCE": "Distance",
+      "HYBRID": "Hybrid",
+      "REGULAR": "Regular",
+      "PART_TIME": "Part-Time"
+    },
+    "duration": {
+      "1": "1 Year",
+      "2": "2 Years",
+      "3": "3 Years",
+      "4": "4+ Years"
+    },
+    "fee": {
+      "0-25000": "Under ₹25K",
+      "25000-50000": "₹25K – ₹50K",
+      "50000-100000": "₹50K – ₹1L",
+      "100000-": "Above ₹1L"
+    },
+    "rating": {
+      "3": "3.0 & above",
+      "4": "4.0 & above",
+      "4_5": "4.5 & above",
+      "3_5": "3.5 & above"
+    },
+    "stream": {
+      "MANAGEMENT": "Management",
+      "ENGINEERING": "Engineering",
+      "IT": "IT & Software",
+      "COMMERCE": "Commerce",
+      "MEDICAL": "Medical",
+      "LAW": "Law",
+      "ARTS": "Arts & Humanities",
+      "SCIENCE": "Science"
+    },
+    "detail": {
+      "previewBanner": "Preview — this programme is {status} and not visible to students yet.",
+      "ugcEntitled": "UGC Entitled",
+      "off": "{pct}% OFF",
+      "durationValue": "{years, plural, one {# Year} other {# Years}}",
+      "factDuration": "Duration",
+      "factMode": "Mode",
+      "factUgc": "UGC",
+      "factAiSupport": "AI Support",
+      "ugcEntitledShort": "Entitled",
+      "ugcRecognised": "Recognised",
+      "aiMentor": "24/7 Mentor",
+      "programFee": "Program Fee",
+      "perYear": "/ year",
+      "save": "Save {pct}%",
+      "total": "Total ({duration})",
+      "emiFrom": "EMI from",
+      "emiPerMonth": "{amount}/mo",
+      "applyNow": "Apply Now",
+      "fullSyllabusPdf": "Full syllabus (PDF)",
+      "includeUgc": "UGC entitled degree",
+      "includeLiveRecorded": "Live + recorded classes",
+      "includePlacement": "Placement assistance",
+      "includeEmi": "No-cost EMI available",
+      "directoryBadge": "Directory listing",
+      "notAffiliated": "Shiksha Sarthi is <b>not affiliated</b> with {university}; this listing is compiled for information only. Share your details below and one of our counsellors will get in touch to guide you through the admission process.",
+      "requestHelp": "Request admission help",
+      "requestCallback": "Request a callback",
+      "tab": {
+        "overview": "Overview",
+        "syllabus": "Syllabus",
+        "fees": "Fees",
+        "eligibility": "Eligibility",
+        "university": "University",
+        "placements": "Placements",
+        "reviews": "Reviews",
+        "faqs": "FAQs"
+      },
+      "panelAbout": "About this Program",
+      "statModules": "Modules",
+      "statLessons": "Lessons",
+      "statHours": "Learning Hours",
+      "panelHighlights": "Key Highlights",
+      "panelSkills": "Skills You Will Learn",
+      "syllabusSummary": "{modules} modules · {lessons} lessons · {content} of content",
+      "lessonsCount": "{count, plural, one {# lesson} other {# lessons}}",
+      "lessonType": {
+        "VIDEO": "Video",
+        "READING": "Reading",
+        "LIVE": "Live Class"
+      },
+      "curriculumSoon": "The detailed curriculum for this program is being finalised.",
+      "panelFeeStructure": "Fee Structure",
+      "feeCaption": "Year-wise fee breakdown for {title}",
+      "colInstalment": "Instalment",
+      "colPeriod": "Period",
+      "colAmount": "Amount",
+      "monthsValue": "{months} months",
+      "yearLabel": "Year {n}",
+      "totalProgramFee": "Total Program Fee",
+      "emiNote": "<b>EMI from {emi}/month</b> over {months} months at 0% interest. Scholarships of up to {pct} are available for eligible students, defence personnel and differently-abled applicants.",
+      "panelFeeCovers": "What the Fee Covers",
+      "feeCover": {
+        "material": "Full digital course material & e-library access",
+        "recorded": "Recorded lectures available lifetime",
+        "live": "Live interactive classes with faculty",
+        "selfPaced": "Self-paced learning modules",
+        "proctored": "Online proctored examinations",
+        "certificate": "Degree certificate & marksheets",
+        "placement": "Placement assistance & career support",
+        "mentoring": "Academic mentoring"
+      },
+      "panelWhoCanApply": "Who Can Apply",
+      "labelLevel": "Programme Level",
+      "labelMode": "Delivery Mode",
+      "labelExamMode": "Examination Mode",
+      "labelDuration": "Programme Duration",
+      "panelDocuments": "Documents Required",
+      "doc": {
+        "class10": "Class 10 marksheet & certificate",
+        "class12": "Class 12 marksheet & certificate",
+        "graduation": "Graduation marksheet (for PG programs)",
+        "govtId": "Government photo ID (Aadhaar / Passport)",
+        "photo": "Passport-size photograph",
+        "category": "Category or reservation certificate, if applicable"
+      },
+      "panelAboutUniversity": "About the University",
+      "est": "Est. {year}",
+      "statEstablished": "Established",
+      "statPrograms": "Programs",
+      "statStudents": "Students",
+      "statNaac": "NAAC Grade",
+      "viewUniversityProfile": "View Full University Profile",
+      "panelRecruiters": "Top Recruiters",
+      "recruitersSoon": "Recruiter details for this program will be published shortly.",
+      "panelCareerSupport": "Career Support",
+      "career": {
+        "placementCell": "Dedicated placement cell & job portal access",
+        "resume": "Resume building and LinkedIn profile reviews",
+        "mockInterviews": "Mock interviews with industry mentors",
+        "softSkills": "Soft-skills and aptitude training",
+        "jobFairs": "Virtual job fairs and hiring drives",
+        "internships": "Internship referrals during the program"
+      },
+      "studentReviews": "Student Reviews ({count})",
+      "basedOn": "Based on <b>{count}</b> verified learner ratings for this program.",
+      "reviewEnrol": "Enrol in this program to share your own review.",
+      "reviewSignin": "<link>Sign in</link> and enrol to write a review.",
+      "noReviews": "No written reviews yet",
+      "beFirst": "Be the first to share your experience once you enrol.",
+      "you": "You",
+      "faq": {
+        "ugcQ": "Is the {title} degree UGC entitled and valid for government jobs?",
+        "ugcAYes": "Yes. This program is offered by {university}, whose online and distance degrees are UGC entitled. As per UGC guidelines, such degrees carry the same recognition as equivalent on-campus degrees and are accepted for government jobs, higher studies and PSU recruitment.",
+        "ugcANo": "This program is offered by {university} and is recognised by employers across India. Please speak to a counsellor about the specific approvals that apply to your intended career path.",
+        "classesQ": "How are the classes conducted?",
+        "classesA": "Learning is delivered {mode} through the Shiksha Sarthi platform. {delivery} along with {modules} modules of reading material, assignments and module quizzes. Examinations are conducted {examMode}.",
+        "deliveryLive": "You get live interactive sessions with faculty plus recorded lectures you can revisit any time,",
+        "deliverySelf": "You get self-paced recorded lectures you can revisit any time,",
+        "feeQ": "What is the total fee and can I pay in instalments?",
+        "feeA": "The program fee is {perYear} per year, or {total} for the full {duration}. You can pay year by year, or opt for a no-cost EMI plan starting at approximately {emi} per month over {months} months. Scholarships are available for eligible candidates.",
+        "eligibilityQ": "What are the eligibility criteria?",
+        "eligibilityA": "{eligibility}. Candidates awaiting results may apply provisionally, and admission is confirmed once the final marksheet is submitted. There is no upper age limit for this program.",
+        "placementQ": "Will I get placement assistance after completing the program?",
+        "placementAYes": "Yes. Enrolled students get access to the placement cell, the job portal, resume and interview preparation, and virtual hiring drives with recruiters such as {recruiters}. Placement assistance is support for your job search — it is not a guaranteed job offer.",
+        "placementANo": "This program focuses on academic and skill outcomes rather than campus placement. You still get career counselling, resume reviews and access to the Shiksha Sarthi alumni network.",
+        "recruitersFallback": "leading Indian and global employers"
+      },
+      "keepExploring": "Keep exploring",
+      "moreFrom": "More from {university}",
+      "otherProgrammes": "Other programmes offered by the same university.",
+      "viewUniversity": "View University",
+      "compareAdd": "Add to Compare",
+      "compareAdded": "Added to Compare",
+      "compareHint": "Shortlist and compare side by side",
+      "review": {
+        "write": "Write a review",
+        "edit": "Edit your review",
+        "yourReview": "Your review",
+        "editLink": "Edit",
+        "rating": "Your rating",
+        "starLabel": "{n, plural, one {# star} other {# stars}}",
+        "placeholder": "What stood out about the teaching, materials or support? Share what would help another learner decide.",
+        "post": "Post review",
+        "update": "Update review",
+        "cancel": "Cancel",
+        "delete": "Delete",
+        "outOf5": "{n} out of 5",
+        "errRating": "Please pick a star rating.",
+        "errBody": "Please write at least 10 characters.",
+        "errSave": "Could not save your review. Please try again.",
+        "errDelete": "Could not remove your review."
+      },
+      "compareFull": "You can compare up to 4 courses at a time.",
+      "compareLink": "Compare {count, plural, one {# course} other {# courses}} →"
+    }
+  },
+  "pricing": {
+    "badge": "Pricing",
+    "title": "Simple, <accent>transparent pricing</accent>",
+    "subtitle": "Start free, pay only when you enrol, and split any fee into no-cost EMI. No hidden charges — the price you see on a course is the price you pay.",
+    "feesNote": "Exact fees vary by programme and university — open any course to see its fee, discounts and EMI options.",
+    "mostPopular": "Most popular",
+    "tiers": {
+      "explore": {
+        "name": "Explore",
+        "price": "Free",
+        "priceNote": "No card, no commitment",
+        "tagline": "See everything before you decide.",
+        "f1": "Browse every programme & university",
+        "f2": "Ask Sarthi — your AI course counsellor",
+        "f3": "Compare courses side by side",
+        "f4": "Entrance-exam guidance",
+        "f5": "Download brochures & apply",
+        "cta": "Browse courses"
+      },
+      "certificate": {
+        "name": "Certificate Courses",
+        "price": "Pay per course",
+        "priceNote": "One fee, everything included",
+        "tagline": "Learn a skill, earn a certificate.",
+        "f1": "Everything in Explore",
+        "f2": "Full video lessons & study material",
+        "f3": "Live classes & doubt support",
+        "f4": "Tests, assignments & the AI tutor",
+        "f5": "Verifiable certificate on completion",
+        "f6": "No-cost EMI available",
+        "cta": "Find a course"
+      },
+      "degree": {
+        "name": "Degree Programmes",
+        "price": "Full tuition",
+        "priceNote": "Per-year fees or EMI",
+        "tagline": "UGC-entitled online & distance degrees.",
+        "f1": "Everything in Certificate Courses",
+        "f2": "UGC-entitled UG & PG degrees",
+        "f3": "Placement support",
+        "f4": "Scholarships up to 35% off",
+        "f5": "Pay per year or split into EMI",
+        "cta": "Explore degrees"
+      }
+    },
+    "emi": {
+      "eyebrow": "No-cost EMI",
+      "title": "Split your fee, interest-free",
+      "sub": "Estimate your monthly instalment. No-cost EMI means the total never exceeds the fee.",
+      "fee": "Programme fee",
+      "tenure": "Tenure",
+      "monthly": "Monthly EMI",
+      "perMonths": "× {months} months",
+      "tenurePill": "{months}m",
+      "total": "No-cost EMI · total {total}",
+      "disclaimer": "Indicative, interest-free estimate. Final plans and eligibility are set by our partner lenders at checkout."
+    },
+    "compare": {
+      "eyebrow": "Compare",
+      "title": "What's included",
+      "sub": "Everything unlocks the moment you enrol.",
+      "feature": "Feature",
+      "included": "Included",
+      "notIncluded": "Not included",
+      "colExplore": "Explore",
+      "colCertificate": "Certificate",
+      "colDegree": "Degree",
+      "browse": "Browse & compare programmes",
+      "ai": "Ask Sarthi — AI counsellor",
+      "videos": "Video lessons & study material",
+      "live": "Live classes & doubt support",
+      "tests": "Tests, assignments & AI tutor",
+      "certificate": "Verifiable certificate",
+      "degree": "UGC-entitled degree",
+      "placement": "Placement support",
+      "emi": "No-cost EMI",
+      "scholarships": "Scholarships up to 35%"
+    },
+    "band": {
+      "title": "Bring the price down further",
+      "body": "Combine a scholarship of up to 35% with no-cost EMI. Tell our counsellor your marks, category and budget, and we'll shortlist the programmes where your total outgo is lowest.",
+      "seeScholarships": "See scholarships"
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Questions about paying",
+      "exploreQ": "Is it really free to explore?",
+      "exploreA": "Yes. Browsing the catalogue, comparing programmes, chatting with Sarthi and applying all cost nothing. You only pay when you enrol in a course.",
+      "feeQ": "What does a course fee cover?",
+      "feeA": "The fee shown on each course covers all of it — video lessons, live classes, study material, tests and assignments, the AI tutor, and a verifiable certificate on completion.",
+      "emiQ": "How does EMI work?",
+      "emiA": "Eligible programmes offer no-cost EMI over 3, 6, 9 or 12 months through our partner lenders. You pay only the first instalment to enrol. Try the calculator above, and see <link>Scholarships & EMI</link> for details.",
+      "scholarshipQ": "Can I get a scholarship?",
+      "scholarshipA": "Merit, need-based and category scholarships can reduce tuition by up to 35%. Check what you qualify for on the <link>Scholarships</link> page.",
+      "recognitionQ": "Are the certificates and degrees recognised?",
+      "recognitionA": "Our degree programmes are UGC-entitled, and every certificate we issue is verifiable online at <link>Verify Certificate</link>."
+    },
+    "noFees": "No hidden fees. Cancel an unpaid application any time.",
+    "exploreCourses": "Explore courses",
+    "membershipBand": {
+      "badge": "New",
+      "title": "Prefer one pass for everything?",
+      "body": "Skip per-course fees — unlock every platform course with an all-access membership from ₹499.",
+      "cta": "See membership"
+    }
+  },
+  "membership": {
+    "badge": "All-access membership",
+    "title": "One pass, <accent>every platform course</accent>",
+    "subtitle": "Unlimited enrolment in our platform courses — video lessons, live classes, mock tests and the AI tutor — for a simple fixed-term pass. No auto-renewal, cancel anytime.",
+    "mostPopular": "Most popular",
+    "perMonth": "Just {amount}/month",
+    "oneTime": "One-time payment · no auto-renewal",
+    "save": "Save {pct}%",
+    "cta": "Get all-access",
+    "signInCta": "Sign in to join",
+    "plans": {
+      "monthly": { "name": "Monthly", "term": "for 1 month" },
+      "quarterly": { "name": "Quarterly", "term": "for 3 months" },
+      "annual": { "name": "Annual", "term": "for 12 months" }
+    },
+    "active": {
+      "label": "Your membership is active",
+      "until": "Access to all platform courses until {date}",
+      "browse": "Browse courses"
+    },
+    "joined": {
+      "title": "You're all-access!",
+      "body": "Enrol in any platform course at no extra cost — it's already unlocked."
+    },
+    "included": {
+      "heading": "What every plan includes",
+      "f1": "Enrol in any platform course — no per-course fee",
+      "f2": "Full video lessons, live classes & mock tests",
+      "f3": "AI tutor and doubt support on every course",
+      "f4": "Completion certificates included",
+      "f5": "One-time payment — no auto-renewal, cancel anytime"
+    },
+    "notePlatform": "Covers our own platform programmes. Partner-university <link>online degrees</link> are enrolled separately and aren't part of the pass.",
+    "exploreCourses": "Explore courses",
+    "err": {
+      "generic": "Something went wrong. Please try again.",
+      "cancelled": "Payment cancelled.",
+      "payFailed": "Your payment could not be completed.",
+      "verifyFailed": "We couldn't confirm your payment. If you were charged, contact support."
+    }
+  },
+  "paths": {
+    "meta": {
+      "title": "Learning Paths — Guided Course Tracks to a Career",
+      "description": "Curated, step-by-step course tracks that take you from the basics to a job-ready career — digital marketing, software & data, finance and more. Each path bundles Shiksha Sarthi programs in the order that builds a skill.",
+      "ogDescription": "Step-by-step course tracks that build a career, one program at a time."
+    },
+    "home": "Home",
+    "badge": "Learning Paths",
+    "hero": {
+      "title": "A guided route from <accent>beginner to career</accent>",
+      "subtitle": "Each path sequences our programs in the order that builds a real skill — so you always know what to take next. Follow the whole track, or jump in at the right level for you."
+    },
+    "empty": {
+      "title": "No learning paths yet",
+      "body": "Guided tracks are on the way. In the meantime, browse the full catalog.",
+      "cta": "Browse all courses"
+    },
+    "popular": "Popular",
+    "courseCount": "{count, plural, one {# course} other {# courses}}",
+    "outcomeLabel": "Outcome: ",
+    "explore": "Explore path",
+    "detail": {
+      "notFound": "Learning Path Not Found",
+      "metaTitle": "{title} — Learning Path",
+      "metaDescription": "{subtitle} A guided {count}-course track — {outcome}",
+      "popularTrack": "Popular track",
+      "years": "~{years, plural, one {# year of study} other {# years of study}}",
+      "stepsHeading": "The track, step by step",
+      "stepsNote": "Follow it end to end, or start at whichever level fits you. Each course is enrolled and paid for on its own page.",
+      "step": "Step {n} · {level}",
+      "whereHeading": "Where this gets you",
+      "skillsHeading": "Skills you build",
+      "helpTitle": "Not sure where to start?",
+      "helpBody": "A counsellor can map this track to your background and goals.",
+      "talkCounsellor": "Talk to a counsellor",
+      "allPaths": "All learning paths"
+    }
+  },
+  "dashboard": {
+    "nav": {
+      "dashboard": "Dashboard",
+      "myCourses": "My Courses",
+      "myLearning": "My Learning",
+      "live": "Live Classes",
+      "academics": "My Academics",
+      "materials": "Study Material",
+      "assignments": "Assignments",
+      "tests": "Tests & Exams",
+      "certificates": "Certificates",
+      "billing": "Payments & invoices",
+      "goals": "Goals",
+      "saved": "Saved",
+      "resume": "AI Resume",
+      "career": "AI Career Kit",
+      "profile": "Profile",
+      "support": "Support",
+      "browseCourses": "Browse Courses",
+      "backToSite": "Back to Site"
+    },
+    "shell": {
+      "navAria": "Student dashboard",
+      "menuAria": "Dashboard menu",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "collapse": "Collapse",
+      "expandSidebar": "Expand sidebar",
+      "collapseSidebar": "Collapse sidebar",
+      "signOut": "Sign out",
+      "searchPlaceholder": "Search your material…",
+      "searchAria": "Search your study material",
+      "myProfile": "My Profile",
+      "goalsTitle": "Goals & Streaks"
+    },
+    "materialType": {
+      "PDF": "PDF / eBook",
+      "NOTES": "Study Notes",
+      "TEST_PAPER": "Test Paper",
+      "SYLLABUS": "Syllabus",
+      "ASSIGNMENT": "Assignment",
+      "RECORDING": "Recorded Class"
+    },
+    "lessonType": {
+      "VIDEO": "Video Lesson",
+      "READING": "Reading",
+      "LIVE": "Live Class"
+    }
+  },
+  "shop": {
+    "home": "Home",
+    "shop": "Shop",
+    "badge": "Student Shop",
+    "heroTitle": "Everything you need to <accent>prepare and pass</accent>",
+    "heroSub": "Competitive exam books and study stationery, priced for students. Free delivery on orders above {amount}.",
+    "genuine": "Genuine editions",
+    "freeDelivery": "Free delivery over {amount}",
+    "curated": "Curated for Indian entrance exams",
+    "matching": "Matching products",
+    "all": "All products",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "pageOf": "Page {page} of {total}",
+    "emptyTitle": "Nothing matched those filters",
+    "emptyBody": "Try removing a filter, or search by book title, author or ISBN.",
+    "clearAll": "Clear all filters",
+    "prev": "Prev",
+    "next": "Next",
+    "pagesLabel": "Shop results pages",
+    "refine": "Refine",
+    "filters": "Filters",
+    "closeFilters": "Close filters",
+    "close": "Close",
+    "showProducts": "{count, plural, one {Show # product} other {Show # products}}",
+    "searchPlaceholder": "Search books, authors, ISBN or stationery…",
+    "searchLabel": "Search the shop",
+    "searchButton": "Search",
+    "sortLabel": "Sort products",
+    "inStock": "In stock only",
+    "clearAllFilters": "Clear All Filters",
+    "clearAllChips": "Clear all",
+    "groups": {
+      "type": "Product Type",
+      "category": "Category",
+      "exam": "Exam",
+      "price": "Price",
+      "availability": "Availability"
+    },
+    "sort": {
+      "relevance": "Most Relevant",
+      "price-asc": "Price: Low to High",
+      "price-desc": "Price: High to Low",
+      "rating": "Highest Rated",
+      "newest": "Newest First"
+    },
+    "kind": {
+      "BOOK": "Books",
+      "STATIONERY": "Stationery"
+    },
+    "category": {
+      "ENGINEERING_ENTRANCE": "Engineering Entrance",
+      "MEDICAL_ENTRANCE": "Medical Entrance",
+      "GOVERNMENT_EXAMS": "Government & Banking",
+      "MANAGEMENT_ENTRANCE": "Management Entrance",
+      "SCHOOL_BOARDS": "School & Boards",
+      "GENERAL_STUDIES": "General Studies",
+      "NOTEBOOKS": "Notebooks & Registers",
+      "WRITING": "Pens & Pencils",
+      "GEOMETRY": "Geometry & Maths",
+      "EXAM_ESSENTIALS": "Exam Day Essentials",
+      "DESK": "Desk & Organisers"
+    },
+    "price": {
+      "under-200": "Under ₹200",
+      "200-500": "₹200 – ₹500",
+      "500-1000": "₹500 – ₹1,000",
+      "over-1000": "Above ₹1,000"
+    },
+    "card": {
+      "details": "Details",
+      "add": "Add",
+      "inCart": "In cart",
+      "outOfStock": "Out of stock",
+      "onlyLeft": "Only {n} left",
+      "off": "{off}% OFF",
+      "save": "Save item",
+      "saved": "Saved",
+      "removeSaved": "Remove from saved"
+    },
+    "detail": {
+      "bestseller": "Bestseller",
+      "by": "By",
+      "brand": "Brand:",
+      "ratings": "({count} ratings)",
+      "youSave": "You save {amount}",
+      "taxesIncl": "Inclusive of all taxes",
+      "inStock": "In stock",
+      "lowStock": "Only {n} left in stock",
+      "outOfStock": "Out of stock",
+      "off": "{off}% OFF",
+      "promiseGenuineBook": "Genuine, publisher-sourced edition",
+      "promiseGenuineItem": "Genuine, brand-sourced stock",
+      "promiseDelivery": "Free delivery over {amount}",
+      "promiseReplacement": "7-day replacement for damaged items",
+      "highlights": "Highlights",
+      "recommendedFor": "Recommended for",
+      "aboutBook": "About this book",
+      "aboutProduct": "About this product",
+      "bookDetails": "Book details",
+      "specifications": "Specifications",
+      "moreIn": "More in {category}",
+      "viewAll": "View all",
+      "spec": {
+        "author": "Author",
+        "publisher": "Publisher",
+        "edition": "Edition",
+        "isbn": "ISBN-13",
+        "language": "Language",
+        "pages": "Pages",
+        "pagesValue": "{n} pages",
+        "binding": "Binding",
+        "published": "Published",
+        "brand": "Brand",
+        "detail": "Detail",
+        "sku": "SKU",
+        "category": "Category"
+      }
+    },
+    "addToCart": {
+      "soldOutTitle": "Currently out of stock",
+      "soldOutBody": "This title is being restocked. Browse similar products below.",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "added": "Added to cart",
+      "add": "Add to cart",
+      "inCart": "{count} in your cart.",
+      "viewCart": "View cart",
+      "freeOnItem": "Free delivery on this item.",
+      "flatDelivery": "{flat} delivery, or free on orders above {over}.",
+      "goToCart": "Go to cart",
+      "buyNow": "Buy now"
+    },
+    "cart": {
+      "crumb": "Cart",
+      "title": "Your cart",
+      "emptyTitle": "Your cart is empty",
+      "emptyBody": "Books and stationery you add will appear here.",
+      "browse": "Browse the shop",
+      "changedTitle": "Your cart changed",
+      "removedOut": "{title} was removed — now out of stock.",
+      "removedGone": "{title} was removed — no longer available.",
+      "adjusted": "Some quantities were reduced to match available stock.",
+      "onlyAvailable": "Only {n} available",
+      "decreaseOf": "Decrease quantity of {title}",
+      "increaseOf": "Increase quantity of {title}",
+      "remove": "Remove",
+      "summary": "Order summary",
+      "subtotal": "Subtotal",
+      "delivery": "Delivery",
+      "free": "Free",
+      "total": "Total",
+      "addMore": "Add {amount} more for <b>free delivery</b>.",
+      "checkout": "Proceed to checkout",
+      "continue": "Continue shopping",
+      "fineprint": "Inclusive of all taxes · 7-day replacement on damage"
+    },
+    "checkout": {
+      "crumb": "Checkout",
+      "title": "Checkout",
+      "addressHeading": "Delivery address",
+      "addressSub": "We deliver across India. Orders are dispatched within two working days.",
+      "fullName": "Full name",
+      "email": "Email",
+      "mobile": "Mobile number",
+      "mobilePlaceholder": "10-digit mobile",
+      "address": "Address",
+      "addressPlaceholder": "House / flat, street",
+      "landmark": "Landmark / area (optional)",
+      "city": "City",
+      "state": "State",
+      "selectState": "Select state",
+      "pincode": "PIN code",
+      "summary": "Order summary",
+      "items": "({count} items)",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "delivery": "Delivery",
+      "free": "Free",
+      "total": "Total",
+      "pay": "Pay {amount}",
+      "backToCart": "Back to cart",
+      "secure": "Payments are processed securely by Razorpay. We never see your card details.",
+      "emptyTitle": "Nothing to check out",
+      "emptyBody": "Your cart is empty.",
+      "browse": "Browse the shop",
+      "promoPlaceholder": "Promo code",
+      "promoLabel": "Promo code",
+      "apply": "Apply",
+      "removeCoupon": "Remove coupon",
+      "orderDesc": "Order {number}",
+      "err": {
+        "name": "Please enter your full name.",
+        "email": "Please enter a valid email address.",
+        "phone": "Please enter a valid 10-digit Indian mobile number.",
+        "address": "Please enter your address.",
+        "city": "Please enter your city.",
+        "state": "Please select your state.",
+        "pincode": "Please enter a valid 6-digit PIN code.",
+        "couponInvalid": "That code isn't valid.",
+        "couponCheck": "Could not check that code. Please try again.",
+        "generic": "Something went wrong. Please try again.",
+        "couponExpired": "That code is no longer valid.",
+        "payFailed": "Payment failed.",
+        "cancelled": "Payment was cancelled. Your cart is still here whenever you are ready.",
+        "verifyFailed": "We could not confirm your payment. Please contact support."
+      }
+    },
+    "order": {
+      "crumb": "Order",
+      "paidTitle": "Payment successful",
+      "paidBody": "A confirmation has been emailed to {email}. We'll dispatch within two working days.",
+      "reference": "Order reference",
+      "placed": "Placed {date}",
+      "tracking": "Tracking",
+      "items": "Items",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "discountWith": "Discount ({code})",
+      "delivery": "Delivery",
+      "free": "Free",
+      "total": "Total",
+      "deliveringTo": "Delivering to",
+      "continue": "Continue shopping",
+      "help": "Need help with this order?",
+      "step": {
+        "PAID": "Order confirmed",
+        "PACKED": "Packed",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered"
+      },
+      "status": {
+        "PENDING": "Pending",
+        "PAID": "Paid",
+        "PACKED": "Packed",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered",
+        "CANCELLED": "Cancelled",
+        "REFUNDED": "Refunded"
+      }
+    },
+    "gallery": {
+      "images": "{title} images",
+      "zoomImage": "Zoom image {i} of {n}",
+      "prev": "Previous image",
+      "next": "Next image",
+      "showImage": "Show image {i}",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "close": "Close",
+      "dialog": "{title} — image {i} of {n}"
+    },
+    "reviews": {
+      "heading": "Ratings & reviews",
+      "count": "{count, plural, one {# rating} other {# ratings}}",
+      "basedOn": "Based on verified buyer ratings.",
+      "empty": "No written reviews yet — buy this item to share the first one.",
+      "you": "You",
+      "reviewBuy": "Only verified buyers can review this item.",
+      "reviewSignin": "<link>Sign in</link> to review an item you've bought.",
+      "write": "Write a review",
+      "edit": "Edit your review",
+      "yourReview": "Your review",
+      "editLink": "Edit",
+      "rating": "Your rating",
+      "starLabel": "{n, plural, one {# star} other {# stars}}",
+      "placeholder": "How's the quality, and did it arrive in good condition? Share what would help another buyer decide.",
+      "post": "Post review",
+      "update": "Update review",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "outOf5": "{n} out of 5",
+      "errRating": "Please pick a star rating.",
+      "errBody": "Please write at least 10 characters.",
+      "errSave": "Could not save your review. Please try again.",
+      "errDelete": "Could not remove your review."
+    },
+    "recentlyViewed": {
+      "heading": "Recently viewed"
+    }
+  },
+  "footer": {
+    "tagline": "India's most trusted platform to continue your education journey from school to university and achieve your dreams.",
+    "quickLinks": "Quick Links",
+    "forStudents": "For Students",
+    "forUniversities": "For Universities",
+    "legal": "Legal",
+    "experts": "Talk to Our Experts",
+    "headOffice": "Head Office: {city}, India",
+    "rights": "© {year} Shiksha Sarthi Virtual Learning. All Rights Reserved.",
+    "links": {
+      "about": "About Us",
+      "courses": "All Courses",
+      "universities": "Universities",
+      "pricing": "Pricing",
+      "scholarships": "Scholarships",
+      "exams": "Exams",
+      "shop": "Student Shop",
+      "blogs": "Blogs",
+      "contact": "Contact Us",
+      "askSarthi": "Ask Sarthi",
+      "admission": "Admission Process",
+      "pricingEmi": "Pricing & EMI",
+      "material": "Study Material",
+      "placement": "Placement Support",
+      "verify": "Verify Certificate",
+      "faqs": "FAQs",
+      "partner": "Partner With Us",
+      "listProgrammes": "List Your Programmes",
+      "partnerLogin": "Partner Login",
+      "marketing": "Marketing Solutions",
+      "resources": "Resources",
+      "privacy": "Privacy Policy",
+      "terms": "Terms & Conditions",
+      "refund": "Refund Policy",
+      "disclaimer": "Disclaimer"
+    }
+  },
+  "save": {
+    "save": "Save",
+    "saved": "Saved",
+    "saveCourse": "Save course",
+    "saveItem": "Save item",
+    "removeSaved": "Remove from saved"
+  },
+  "exams": {
+    "badge": "Exam Guidance",
+    "title": "Popular <accent>Entrance & Competitive Exams</accent>",
+    "sub": "Understand eligibility, timelines and what to study — then pick a degree that keeps your options open.",
+    "sectionEyebrow": "Directory",
+    "sectionTitle": "Exams at a glance",
+    "sectionSub": "Indicative windows — always confirm dates on the official conducting body’s website.",
+    "eligibility": "Eligibility",
+    "windowLabel": "Typical window",
+    "relatedCourses": "Related courses",
+    "disclaimer": "Exam patterns and dates change every cycle. Treat this page as orientation, not as official notification — always verify with the conducting authority.",
+    "items": {
+      "upsc-cse": {
+        "category": "Government",
+        "level": "Graduation",
+        "window": "Feb – Sep",
+        "blurb": "India’s premier civil services examination for IAS, IPS and allied services."
+      },
+      "neet-ug": {
+        "category": "Medical",
+        "level": "After 12th",
+        "window": "May",
+        "blurb": "Single entrance test for MBBS, BDS and AYUSH admissions across India."
+      },
+      "jee-main": {
+        "category": "Engineering",
+        "level": "After 12th",
+        "window": "Jan & Apr",
+        "blurb": "Gateway to NITs, IIITs and the JEE Advanced qualifier for the IITs."
+      },
+      "cat": {
+        "category": "Management",
+        "level": "Graduation",
+        "window": "Nov",
+        "blurb": "The common admission test for IIMs and top B-schools nationwide."
+      },
+      "clat": {
+        "category": "Law",
+        "level": "After 12th",
+        "window": "Dec",
+        "blurb": "Common law admission test for the National Law Universities."
+      },
+      "cuet-ug": {
+        "category": "Central Universities",
+        "level": "After 12th",
+        "window": "May – Jun",
+        "blurb": "Common entrance for undergraduate admissions to central universities."
+      },
+      "ssc-cgl": {
+        "category": "Government",
+        "level": "Graduation",
+        "window": "Jun – Sep",
+        "blurb": "Combined graduate level exam for Group B and C posts in central ministries."
+      },
+      "ibps-po": {
+        "category": "Banking",
+        "level": "Graduation",
+        "window": "Aug – Nov",
+        "blurb": "Probationary officer recruitment across public sector banks."
+      },
+      "rrb-ntpc": {
+        "category": "Government",
+        "level": "12th / Graduation",
+        "window": "Varies",
+        "blurb": "Non-technical popular categories recruitment for Indian Railways."
+      },
+      "haryana-cet": {
+        "category": "State",
+        "level": "12th / Graduation",
+        "window": "Varies",
+        "blurb": "Common eligibility test for Group C and D posts in Haryana."
+      }
+    }
+  },
+  "scholarships": {
+    "badge": "Fee Support",
+    "title": "Scholarships & <accent>Flexible EMI</accent>",
+    "sub": "Cost should not decide whether you finish your education. Combine a scholarship with a no-cost instalment plan and start this session.",
+    "sectionEyebrow": "Scholarships",
+    "sectionTitle": "Ways to reduce your fees",
+    "sectionSub": "Waivers are applied to tuition, are not stackable beyond 35% in total, and are confirmed after document verification.",
+    "cut": "Up to {pct}% off",
+    "emiTitle": "How EMI works",
+    "emiStep1": "Pick your programme and start the admission form.",
+    "emiStep2": "Choose “Pay in instalments” at the fee step.",
+    "emiStep3": "Select a 3, 6, 9 or 12-month plan from a partner lender.",
+    "emiStep4": "Complete a one-time verification and pay only the first instalment to enrol.",
+    "helpTitle": "Not sure what you qualify for?",
+    "helpBody": "Tell our counsellor your marks, category and budget, and we’ll shortlist the programmes where your total outgo is lowest.",
+    "checkEligibility": "Check my eligibility",
+    "browseCourses": "Browse courses",
+    "disclaimer": "Indicative waivers shown for guidance. Final scholarship amounts are decided by the awarding university after document verification.",
+    "schemes": {
+      "merit": {
+        "title": "Merit Scholarship",
+        "who": "Students with 75%+ in their qualifying exam"
+      },
+      "need": {
+        "title": "Need-Based Aid",
+        "who": "Family income below ₹4 LPA, with income proof"
+      },
+      "defence": {
+        "title": "Defence & Kin",
+        "who": "Serving/retired defence personnel and their dependants"
+      },
+      "alumni": {
+        "title": "Alumni Continuation",
+        "who": "Learners returning for a second programme"
+      },
+      "earlyBird": {
+        "title": "Early Bird",
+        "who": "Applications completed before the session cut-off"
+      },
+      "divyang": {
+        "title": "Divyangjan Support",
+        "who": "Students with 40%+ benchmark disability certification"
+      }
+    }
+  },
+  "about": {
+    "badge": "Our Story",
+    "title": "Education shouldn't end because <accent>life got in the way</accent>",
+    "sub": "Millions of Indians leave formal education for reasons that have nothing to do with ability — money, family, illness, a job that couldn't wait. Shiksha Sarthi exists to help them pick it back up, from Class 10 all the way to postgraduate study.",
+    "statUniversities": "Partner Universities",
+    "statProgrammes": "Programmes Listed",
+    "statLearners": "Registered Learners",
+    "statRecognised": "Recognised Degrees",
+    "valuesEyebrow": "What we stand for",
+    "valuesTitle": "How we work",
+    "faqsEyebrow": "FAQs",
+    "faqsTitle": "Questions we get a lot",
+    "cta": "Talk to a counsellor",
+    "values": {
+      "guidance": {
+        "title": "Guidance before selling",
+        "body": "We start by understanding where you stopped and why — not by pushing whichever programme pays us most."
+      },
+      "recognised": {
+        "title": "Only recognised degrees",
+        "body": "Every programme listed is UGC-entitled, UGC-DEB approved or AICTE approved. If it isn't recognised, it isn't here."
+      },
+      "secondChances": {
+        "title": "Built for second chances",
+        "body": "Dropouts, career switchers, working parents. The people mainstream admissions quietly leave behind."
+      }
+    },
+    "faqs": {
+      "govtJobs": {
+        "q": "Are these degrees valid for government jobs?",
+        "a": "Yes. UGC-entitled online and UGC-DEB approved distance degrees hold the same status as on-campus degrees for employment and higher study, per UGC regulations."
+      },
+      "dropout": {
+        "q": "I dropped out years ago. Can I still continue?",
+        "a": "In most cases yes. Open universities accept learners without an unbroken academic record, and several programmes have no upper age limit. Tell the counsellor your last completed level and we will map the options."
+      },
+      "delivery": {
+        "q": "How are classes delivered?",
+        "a": "Online programmes combine live sessions with recorded lectures, downloadable notes and assignments — all available in your dashboard. Distance programmes are self-paced with study material and term-end exams."
+      },
+      "charge": {
+        "q": "What does Shiksha Sarthi charge me?",
+        "a": "Nothing for counselling or admission support. You pay the university's fee directly; we earn a referral fee from partner institutions."
+      }
+    }
+  },
+  "contact": {
+    "badge": "Get in touch",
+    "title": "We're here to <accent>help you decide</accent>",
+    "sub": "Admissions questions, fee structures, document requirements — ask away.",
+    "safetyNote": "Counselling calls are free and there's no obligation to enrol. We never ask for payment over the phone — always pay the university through the official admission flow.",
+    "formTitle": "Send us a message",
+    "channels": {
+      "call": {
+        "title": "Call us"
+      },
+      "email": {
+        "title": "Email us",
+        "note": "We reply within one working day"
+      },
+      "office": {
+        "title": "Head office"
+      },
+      "partnerships": {
+        "title": "Partnerships",
+        "note": "For universities and institutions"
+      }
+    },
+    "form": {
+      "name": "Full name",
+      "namePlaceholder": "Your name",
+      "phone": "Mobile number",
+      "email": "Email address",
+      "topic": "What's this about?",
+      "message": "Message",
+      "messagePlaceholder": "Tell us where you stopped studying and what you'd like to do next…",
+      "send": "Send message",
+      "sending": "Sending…",
+      "demoNote": "This demo form doesn't deliver email yet — connect a mail provider before launch.",
+      "sentTitle": "Thanks — we've got your message",
+      "sentBody": "A counsellor will reach out within one working day. For anything urgent, call {phone}.",
+      "sendAnother": "Send another message",
+      "topics": {
+        "admission": "Admission enquiry",
+        "fees": "Fees & scholarships",
+        "tech": "Technical support",
+        "partnership": "University partnership",
+        "other": "Something else"
+      }
+    }
+  },
+  "blog": {
+    "badge": "Resources",
+    "title": "Guides for <accent>restarting your education</accent>",
+    "sub": "Practical, jargon-free writing on degrees, exams and careers in India.",
+    "eyebrow": "Latest",
+    "sectionTitle": "From the blog",
+    "minRead": "{n} min read",
+    "askCounsellor": "Ask the counsellor instead",
+    "footerNote": "Article pages aren't wired up yet — connect a CMS or MDX when you're ready to publish.",
+    "tag": {
+      "Guides": "Guides",
+      "Careers": "Careers",
+      "Exams": "Exams",
+      "Explainers": "Explainers",
+      "Money": "Money"
+    },
+    "posts": {
+      "dropout": {
+        "title": "How to Complete Your Degree After a Dropout",
+        "excerpt": "A step-by-step route back into formal education — what documents you need, which universities accept broken academic records, and how long it actually takes.",
+        "date": "May 20, 2026"
+      },
+      "working": {
+        "title": "Best Online Degrees for Working Professionals",
+        "excerpt": "Weekend batches, recorded lectures and proctored exams you can sit from home. Here is how to pick a programme that survives a full-time job.",
+        "date": "May 18, 2026"
+      },
+      "govtExams": {
+        "title": "Top Government Exams After Graduation",
+        "excerpt": "UPSC, SSC CGL, banking and railways — eligibility, realistic timelines, and which degree keeps the most doors open.",
+        "date": "May 15, 2026"
+      },
+      "onlineVsDistance": {
+        "title": "Online vs Distance Learning: What Actually Differs",
+        "excerpt": "Both are recognised. They are not the same thing. A plain comparison of contact hours, exams, fees and who each format really suits.",
+        "date": "May 11, 2026"
+      },
+      "validity": {
+        "title": "Is an Online Degree Valid for Government Jobs?",
+        "excerpt": "What the UGC regulations actually say about online and distance degrees, and the one thing you must check before you enrol anywhere.",
+        "date": "May 6, 2026"
+      },
+      "funding": {
+        "title": "Funding Your Degree: Scholarships, EMI and Employer Support",
+        "excerpt": "Six ways learners cut their tuition bill, including the employer reimbursement route most people never ask about.",
+        "date": "May 2, 2026"
+      }
+    }
+  },
+  "apply": {
+    "heading": "Admission Application",
+    "perYear": "per year",
+    "alreadyEnrolled": "You are already enrolled in this programme.",
+    "alreadySubmitted": "You have already submitted an application for this programme.",
+    "openClassroom": "Open the classroom",
+    "orContinue": "or continue reviewing your details below.",
+    "reenrolTitleDone": "You've already completed this course",
+    "reenrolTitleActive": "You're already enrolled in this course",
+    "reenrolBody": "You already hold this programme — revisit it any time from your classroom. Prefer a fresh start? Enrol again as a new attempt and earn another certificate on completion.",
+    "reenrolBodyPaid": "You already hold this programme — revisit it any time from your classroom. Prefer a fresh start? You can enrol again as a new attempt: you'll pay the fee again and earn another certificate on completion. It's your choice.",
+    "enrolAgain": "Enrol again",
+    "reenrolNotice": "You're enrolling again — this starts a new attempt and, on completion, a new certificate. Your earlier attempt and certificate stay in your history.",
+    "step": {
+      "personal": "Personal Details",
+      "education": "Education Details",
+      "program": "Program Selection",
+      "review": "Review & Payment"
+    },
+    "years": "{n, plural, one {# Year} other {# Years}}",
+    "yearsLower": "{n, plural, one {# year} other {# years}}",
+    "off": "{pct}% OFF",
+    "s1sub": "Prefilled from your account — correct anything that has changed.",
+    "fullName": "Full name",
+    "fullNamePlaceholder": "As per your Class 10 certificate",
+    "email": "Email address",
+    "mobile": "Mobile number",
+    "dob": "Date of birth",
+    "gender": "Gender",
+    "genderNotSpecified": "Not specified",
+    "address": "Address",
+    "addressPlaceholder": "House / street / locality",
+    "city": "City",
+    "cityPlaceholder": "e.g. Ludhiana",
+    "state": "State",
+    "statePlaceholder": "e.g. Punjab",
+    "pincode": "PIN code",
+    "gen": {
+      "male": "Male",
+      "female": "Female",
+      "other": "Other",
+      "na": "Prefer not to say"
+    },
+    "s2sub": "Tell us what you have completed so far. Documents are verified later by the university.",
+    "eligibility": "Eligibility:",
+    "qualification": "Highest qualification",
+    "selectQualification": "Select qualification",
+    "board": "Board / University",
+    "boardPlaceholder": "e.g. CBSE, PSEB, Panjab University",
+    "institute": "School / College name",
+    "institutePlaceholder": "Name of your last institution",
+    "yearOfPassing": "Year of passing",
+    "percentage": "Percentage / CGPA",
+    "percentageHint": "Optional — helps with scholarship eligibility",
+    "percentagePlaceholder": "e.g. 78%",
+    "qual": {
+      "class10": "Class 10",
+      "class12": "Class 12",
+      "diploma": "Diploma",
+      "ug": "Undergraduate (UG)",
+      "pg": "Postgraduate (PG)",
+      "other": "Other"
+    },
+    "s3sub": "Confirm the programme, your preferred intake and how you'd like to pay.",
+    "preferredIntake": "Preferred intake",
+    "specialisation": "Specialisation interest",
+    "specialisationHint": "Used to plan your electives",
+    "coreSpecialisation": "Core specialisation",
+    "emiLabel": "I'd like to pay in monthly instalments",
+    "emiSub": "Approximately {emi}/month for 12 months at 0% interest, subject to approval.",
+    "intake": {
+      "jan": "January 2026",
+      "apr": "April 2026",
+      "jul": "July 2026",
+      "oct": "October 2026"
+    },
+    "s4sub": "Check your details, then confirm your enrolment.",
+    "reviewPersonal": "Personal details",
+    "reviewEducation": "Education details",
+    "reviewProgramme": "Programme",
+    "edit": "Edit",
+    "rowFullName": "Full name",
+    "rowEmail": "Email",
+    "rowMobile": "Mobile",
+    "rowDob": "Date of birth",
+    "rowGender": "Gender",
+    "rowCity": "City",
+    "rowQualification": "Qualification",
+    "rowBoard": "Board / University",
+    "rowInstitution": "Institution",
+    "rowYear": "Year of passing",
+    "rowPercentage": "Percentage / CGPA",
+    "rowCourse": "Course",
+    "rowUniversity": "University",
+    "rowMode": "Mode",
+    "rowDuration": "Duration",
+    "rowIntake": "Intake",
+    "rowSpecialisation": "Specialisation",
+    "feeBreakdown": "Fee breakdown",
+    "feePerYear": "Programme fee (per year)",
+    "feeDuration": "Duration",
+    "feeTotal": "Total programme fee",
+    "feeScholarship": "Scholarship / discount applied",
+    "feePayableNow": "Payable now (Year 1)",
+    "emiSelected": "EMI option (selected)",
+    "emiAvailable": "EMI option (available)",
+    "emiNote": "{emi} × 12 months at 0% interest on the Year 1 fee. Instalment plans are confirmed by the university finance team after admission.",
+    "securePayTitle": "Secure payment · powered by Razorpay",
+    "securePayBody": "Confirming opens a secure Razorpay window to pay the Year 1 fee by card, UPI, net-banking or EMI. Your classroom unlocks the moment payment is confirmed. You won't be charged until you complete the payment.",
+    "demoPayTitle": "Demonstration checkout — no payment is taken",
+    "demoPayBody": "No card, UPI or bank details are collected and no money changes hands. Confirming records your application and opens your classroom so you can explore the programme.",
+    "consent": "I declare that the information provided is accurate to the best of my knowledge and agree to Shiksha Sarthi's admission terms.",
+    "back": "Back",
+    "progress": "Step {step} of 4 · your progress is saved automatically",
+    "saveContinue": "Save & Continue",
+    "payEnrol": "Pay {fee} & Enrol",
+    "confirmDemo": "Pay {fee} (demo)",
+    "confirmEnrol": "Confirm Enrolment",
+    "pay": {
+      "title": "Complete your payment",
+      "testBadge": "Test mode",
+      "orderSummary": "Order summary",
+      "method": "Payment method",
+      "methodUpi": "UPI",
+      "methodCard": "Card",
+      "methodNetbanking": "Net banking",
+      "methodEmi": "EMI",
+      "demoNote": "This is a demonstration checkout. No real payment is collected and no card, UPI or bank details are needed — choosing a method and continuing simply confirms your enrolment.",
+      "pay": "Pay {fee}",
+      "processing": "Processing…",
+      "cancel": "Cancel",
+      "securedBy": "Payments are processed securely · running in test mode"
+    },
+    "submittedTitle": "Application submitted",
+    "submittedBody": "You're enrolled in <b>{course}</b>. Your classroom, study material and tests are ready now.",
+    "sumProgramme": "Programme",
+    "sumUniversity": "University",
+    "sumIntake": "Intake",
+    "sumStatus": "Status",
+    "statusValue": "Submitted · Under review",
+    "goClassroom": "Go to Classroom",
+    "myDashboard": "My Dashboard",
+    "viewInvoice": "Download invoice",
+    "err": {
+      "name": "Please enter your full name.",
+      "email": "Enter a valid email address.",
+      "mobile": "Enter a valid mobile number.",
+      "qualification": "Select your highest qualification.",
+      "institute": "Enter your school or college name.",
+      "year": "Enter the year of passing as 4 digits.",
+      "consent": "Please confirm the declaration before submitting.",
+      "save": "Could not save your application",
+      "submit": "Could not submit your application",
+      "start": "Could not start your enrolment",
+      "verify": "We could not confirm your payment",
+      "cancelled": "Payment was cancelled. Your application is saved — you can pay to enrol any time."
+    }
+  },
+  "leads": {
+    "downloadBrochure": "Download Brochure",
+    "close": "Close",
+    "title": "Get the brochure",
+    "sub": "Tell us where to reach you and we'll open the <b>{course}</b> brochure. A counsellor can help with admissions if you'd like.",
+    "fullName": "Full name",
+    "bNamePlaceholder": "Aditi Sharma",
+    "email": "Email",
+    "phone": "Phone",
+    "submit": "Get the brochure",
+    "privacy": "We only use this to help with your admission — no spam.",
+    "errCheck": "Please check your details and try again.",
+    "errNetwork": "Network error — please try again.",
+    "yourName": "Your name",
+    "leadNamePlaceholder": "Full name",
+    "messageLabel": "Anything specific?",
+    "messageHint": "Optional",
+    "messagePlaceholder": "Preferred intake, budget, questions…",
+    "requestCallback": "Request a callback",
+    "submitting": "Submitting…",
+    "agree": "By submitting, you agree to be contacted by a Shiksha Sarthi counsellor.",
+    "sentThanks": "Thanks{name}! We'll call you shortly.",
+    "sentBody": "An admission counsellor will reach out to help you find the right programme and get you admitted.",
+    "errGeneric": "Something went wrong. Please try again."
+  }
+}

@@ -18,6 +18,9 @@ export type AiFeature =
   | 'notes'
   | 'roadmap'
   | 'purpose'
+  | 'assessment'
+  | 'translate'
+  | 'promotion'
 
 export type AiEffort = 'low' | 'medium' | 'high'
 
@@ -80,6 +83,9 @@ export const PRICING: Record<string, { input: number; output: number }> = {
   'gpt-5.6-terra': { input: 2.5, output: 15.0 },
   'gpt-5.6-luna': { input: 1.0, output: 6.0 },
   'gpt-5.4-nano': { input: 0.2, output: 1.25 },
+  // Embeddings — input-only; output stays 0 so costPaise bills tokens once.
+  'text-embedding-3-small': { input: 0.02, output: 0 },
+  'text-embedding-3-large': { input: 0.13, output: 0 },
 }
 
 const CACHE_READ_MULTIPLIER = 0.1
@@ -135,6 +141,15 @@ const BALANCED: Record<AiFeature, Route> = {
   resume: { model: 'claude-sonnet-5', effort: 'medium', maxTokens: 900 },
   sop: { model: 'claude-sonnet-5', effort: 'high', maxTokens: 1000 },
   interview: { model: 'claude-sonnet-5', effort: 'high', maxTokens: 900 },
+  // A wrong answer key ships a broken exam, so this stays on the mid tier rather
+  // than the cheapest. maxTokens is set per-call from the requested count.
+  assessment: { model: 'claude-sonnet-5', effort: 'medium', maxTokens: 2200 },
+  // UI-string localisation. Runs once per string per language at build time, so
+  // quality (a credible Hindi/Tamil rendering) matters more than the token cost.
+  translate: { model: 'claude-sonnet-5', effort: 'low', maxTokens: 2000 },
+  // Marketing copy for a promotion, from an operator's brief. Short output an
+  // operator always reviews before publishing, so the mid tier is plenty.
+  promotion: { model: 'claude-sonnet-5', effort: 'low', maxTokens: 800 },
 }
 
 /**
@@ -155,6 +170,9 @@ const ECONOMY: Record<AiFeature, Route> = {
   resume: { model: 'gpt-5.6-luna', effort: 'medium', maxTokens: 800 },
   sop: { model: 'gpt-5.6-terra', effort: 'high', maxTokens: 900 },
   interview: { model: 'gpt-5.6-terra', effort: 'high', maxTokens: 800 },
+  assessment: { model: 'gpt-5.6-luna', effort: 'medium', maxTokens: 2000 },
+  translate: { model: 'gpt-5.6-luna', effort: 'low', maxTokens: 2000 },
+  promotion: { model: 'gpt-5.6-luna', effort: 'low', maxTokens: 800 },
 }
 
 /** `balanced` (default) or `economy`. Switchable without a deploy. */

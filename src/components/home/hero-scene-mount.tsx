@@ -10,10 +10,10 @@ const HeroScene = dynamic(() => import('./hero-scene').then((m) => m.HeroScene),
 })
 
 /**
- * Gates the WebGL hero behind a desktop media query. Because the import only
- * fires when the component actually renders, phones never download the
- * three.js chunk at all — which matters a lot more than it sounds on the
- * mid-range Android + patchy-network audience this platform targets.
+ * Gates the WebGL hero behind the desktop breakpoint. The whole hero graphic is
+ * hidden below lg (see hero.tsx), so there's no reason to mount the scene — or
+ * download the three.js chunk — on phones/tablets. Because the dynamic import
+ * only fires when this actually renders, mobile never pays for three.js at all.
  */
 export function HeroSceneMount({ className }: { className?: string }) {
   const [enabled, setEnabled] = React.useState(false)
