@@ -13,7 +13,7 @@ const support = [
 export async function JourneySupport() {
   const t = await getTranslations('home.journeyPicker')
   return (
-    <section className="container -mt-2 pb-4">
+    <section className="container pb-4 pt-8 sm:pt-10">
       <div className="holo-ring relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-primary-50 to-holo-cyan/10 p-6 shadow-card dark:from-primary-500/10 dark:to-holo-violet/10 sm:p-7">
         <h2 className="relative text-lg font-extrabold">{t('supportHeading')}</h2>
         <ul className="relative mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
