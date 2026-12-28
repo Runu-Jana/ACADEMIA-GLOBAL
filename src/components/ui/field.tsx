@@ -57,14 +57,20 @@ function linkControl(node: React.ReactNode, id: string): { node: React.ReactNode
     return { node: React.cloneElement(node, { id: own }), id: own }
   }
   if (node.type !== 'div') return { node }
+  const inner = linkFirst(node.props.children, id)
+  return inner.id ? { node: React.cloneElement(node, undefined, inner.node), id: inner.id } : { node }
+}
+
+/** The same for a list of children: only the first control found is linked. */
+function linkFirst(nodes: React.ReactNode, id: string): { node: React.ReactNode; id?: string } {
   let found: string | undefined
-  const children = React.Children.map(node.props.children, (child) => {
+  const node = React.Children.map(nodes, (child) => {
     if (found) return child
     const linked = linkControl(child, id)
     found = linked.id
     return linked.node
   })
-  return found ? { node: React.cloneElement(node, undefined, children), id: found } : { node }
+  return { node, id: found }
 }
 
 export function Field({
@@ -82,7 +88,7 @@ export function Field({
   children: React.ReactNode
   className?: string
 }) {
-  const control = linkControl(children, React.useId())
+  const control = linkFirst(children, React.useId())
   return (
     <div className={cn('min-w-0', className)}>
       {label && <Label required={required} htmlFor={control.id}>{label}</Label>}
