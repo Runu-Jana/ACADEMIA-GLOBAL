@@ -26,30 +26,20 @@
   },
   "home": {
     "viewAll": "View All",
-    "hero": {
-      "badge": "India's most trusted virtual learning platform",
-      "title": "Continue your <accent>education journey</accent>",
-      "subtitle": "Left School or College? It's Never Too Late!",
-      "description": "We help you restart, continue and complete your education from 10th to PG and beyond — with UGC-entitled degrees, live classes and placement support.",
-      "ctaStart": "Start My Journey",
-      "degreeAwaits": "Your Degree Awaits",
-      "ugcEntitled": "UGC Entitled",
-      "stats": {
-        "universities": "Universities",
-        "courses": "Courses",
-        "students": "Students",
-        "trusted": "Trusted Platform"
-      },
-      "journey": {
-        "learn": "Learn",
-        "learnSub": "Choose your path",
-        "restart": "Restart",
-        "restartSub": "Get the right guidance",
-        "continue": "Continue",
-        "continueSub": "Enroll & Study",
-        "succeed": "Succeed",
-        "succeedSub": "Achieve your goals"
-      }
+    "title": "Continue your education journey",
+    "carousel": {
+      "label": "Universities",
+      "sponsored": "Sponsored",
+      "view": "View university",
+      "programs": "{count, plural, one {# program} other {# programs}}",
+      "prev": "Previous university",
+      "next": "Next university",
+      "goTo": "Show {name}",
+      "slideOf": "{n} of {total}",
+      "pause": "Pause the slides",
+      "play": "Play the slides",
+      "advertise": "Do you run a university?",
+      "advertiseLink": "Show it here"
     },
     "journeyPicker": {
       "heading": "Where did you stop?",

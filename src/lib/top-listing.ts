@@ -4,7 +4,7 @@ import { notify } from './notifications'
 import { formatDate } from './utils'
 
 /**
- * Paid top positions on /universities.
+ * Paid top positions: the home page carousel and the top of /universities.
  *
  * A partner buys a rank for a fixed number of days. Each rank shows one
  * university at a time: buying a rank that is taken queues the new booking to

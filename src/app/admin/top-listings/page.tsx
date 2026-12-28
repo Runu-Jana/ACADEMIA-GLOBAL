@@ -32,7 +32,7 @@ export default async function AdminTopListingsPage() {
     <>
       <PageHeader
         title="Top Listings"
-        sub={`Paid positions at the top of the Universities page. Collected so far: ${formatINR(toRupees(collected._sum.amount ?? 0))}.`}
+        sub={`Paid positions in the home page carousel (position 1 is the first slide) and at the top of the Universities page. Collected so far: ${formatINR(toRupees(collected._sum.amount ?? 0))}.`}
       />
       <BannerReview banners={banners} />
       <ListingSlotsForm

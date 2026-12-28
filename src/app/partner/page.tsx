@@ -154,7 +154,7 @@ export default async function PartnerOverviewPage() {
         <Trophy className="h-5 w-5 shrink-0 text-amber-500" />
         <div className="flex-1">
           <p className="text-[14px] font-bold">Get listed at the top</p>
-          <p className="text-[12.5px] text-muted-foreground">Book a sponsored position on the Universities page</p>
+          <p className="text-[12.5px] text-muted-foreground">Book a sponsored position on the home page and Universities page</p>
         </div>
         <ArrowRight className="h-5 w-5 shrink-0 text-muted-foreground" />
       </Link>

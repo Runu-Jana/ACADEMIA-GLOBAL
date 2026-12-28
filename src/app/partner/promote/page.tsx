@@ -42,8 +42,8 @@ export default async function PartnerPromotePage({ searchParams }: { searchParam
       <div>
         <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-[28px]">Top listing</h1>
         <p className="mt-1 max-w-2xl text-[13.5px] text-muted-foreground">
-          Show your university as a banner at the top of the Universities page. Pick a position and pay
-          once; it is marked “Sponsored” and ends by itself, with no automatic renewal.
+          Show your university in the home page carousel and at the top of the Universities page. Position 1
+          is the first slide. Pick a position and pay once; it is marked “Sponsored” and ends by itself, with no automatic renewal.
         </p>
       </div>
 

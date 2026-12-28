@@ -7,7 +7,8 @@ import { SectionTitle } from '@/components/ui/card'
 import { buttonVariants } from '@/components/ui/button'
 import { Reveal } from '@/components/fx/reveal'
 import { CourseCard } from '@/components/course/course-card'
-import { Hero } from '@/components/home/hero'
+import { getHomeSlides } from '@/lib/home-slides'
+import { UniversityCarousel } from '@/components/home/university-carousel'
 import { JourneySupport } from '@/components/home/journey-support'
 import { ExplorePrograms } from '@/components/home/explore-programs'
 import { RestartPanel } from '@/components/home/restart-panel'
@@ -25,7 +26,8 @@ const courseSelect = {
 } as const
 
 export default async function HomePage() {
-  const [featured, universities, reviews] = await Promise.all([
+  const [slides, featured, universities, reviews] = await Promise.all([
+    getHomeSlides(),
     prisma.course.findMany({
       where: liveCourses({ featured: true }),
       select: courseSelect,
@@ -58,7 +60,19 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero />
+      {/* The carousel is the visible opening; search engines and screen readers still get a page title. */}
+      <h1 className="sr-only">{t('title')}</h1>
+      {slides.length > 0 && (
+        <section className="container pt-5 sm:pt-7">
+          <UniversityCarousel slides={slides} />
+          <p className="mt-1 text-center text-[12.5px] text-muted-foreground">
+            {t('carousel.advertise')}{' '}
+            <Link href="/for-universities#top-listing" className="font-bold text-primary-600 hover:underline dark:text-primary-300">
+              {t('carousel.advertiseLink')}
+            </Link>
+          </p>
+        </section>
+      )}
       <JourneySupport />
       <ExplorePrograms />
 
