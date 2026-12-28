@@ -44,3 +44,19 @@ export function Stars({
     </span>
   )
 }
+
+/** A course's stars, or "New" until a student has reviewed it. */
+export function CourseRating({ rating, reviews, showCount, size, className }: {
+  rating: number
+  reviews: number
+  showCount?: boolean
+  size?: number
+  className?: string
+}) {
+  if (reviews > 0) return <Stars rating={rating} count={showCount ? reviews : undefined} size={size} className={className} />
+  return (
+    <span title="No student reviews yet" className={cn('inline-flex items-center text-[12px] font-bold text-emerald-700 dark:text-emerald-300', className)}>
+      New
+    </span>
+  )
+}

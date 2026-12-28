@@ -375,7 +375,8 @@ async function main() {
     console.log(`University: ${university.name}`)
 
     for (const c of courses) {
-      const { slug, ...rest } = c
+      // Ratings come only from real reviews, so the sample figures are left out.
+      const { slug, rating: _rating, reviews: _reviews, ...rest } = c
       const course = await prisma.course.upsert({
         where: { slug },
         update: { reviewStatus: 'PUBLISHED', universityId: university.id, ...rest },

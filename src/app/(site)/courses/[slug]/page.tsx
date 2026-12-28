@@ -17,7 +17,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { courseLd, breadcrumbLd } from '@/lib/seo'
 import { UniversityMark } from '@/components/course/course-thumb'
 import { Badge } from '@/components/ui/badge'
-import { Stars } from '@/components/ui/stars'
+import { CourseRating, Stars } from '@/components/ui/stars'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { SectionTitle } from '@/components/ui/card'
 import { Aurora, GridPattern } from '@/components/fx/aurora'
@@ -703,20 +703,22 @@ export default async function CourseDetailPage({
       label: t('detail.tab.reviews'),
       content: (
         <Panel title={t('detail.studentReviews', { count: course.reviews.toLocaleString('en-IN') })}>
-          <div className="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-muted/40 p-4">
-            <div className="text-center">
-              <span className="block text-3xl font-extrabold leading-none text-primary-700 dark:text-primary-300">
-                {course.rating.toFixed(1)}
-              </span>
-              <Stars rating={course.rating} showValue={false} className="mt-1.5" />
+          {course.reviews > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-muted/40 p-4">
+              <div className="text-center">
+                <span className="block text-3xl font-extrabold leading-none text-primary-700 dark:text-primary-300">
+                  {course.rating.toFixed(1)}
+                </span>
+                <Stars rating={course.rating} showValue={false} className="mt-1.5" />
+              </div>
+              <p className="text-[13px] text-muted-foreground">
+                {t.rich('detail.basedOn', {
+                  count: course.reviews.toLocaleString('en-IN'),
+                  b: (chunks) => <strong className="font-bold text-foreground">{chunks}</strong>,
+                })}
+              </p>
             </div>
-            <p className="text-[13px] text-muted-foreground">
-              {t.rich('detail.basedOn', {
-                count: course.reviews.toLocaleString('en-IN'),
-                b: (chunks) => <strong className="font-bold text-foreground">{chunks}</strong>,
-              })}
-            </p>
-          </div>
+          )}
 
           {canReview ? (
             <ReviewForm courseId={course.id} existing={myReview} />
@@ -900,7 +902,7 @@ export default async function CourseDetailPage({
               </span>
             </Link>
             <span aria-hidden className="hidden h-4 w-px bg-white/25 sm:block" />
-            <Stars rating={course.rating} count={course.reviews} className="text-white" />
+            <CourseRating rating={course.rating} reviews={course.reviews} showCount className="text-white" />
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-2.5 sm:max-w-2xl sm:grid-cols-4">

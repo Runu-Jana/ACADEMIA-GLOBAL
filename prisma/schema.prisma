@@ -378,7 +378,8 @@ model Course {
   submittedAt   DateTime?
   submittedById String? // soft ref to the partner user who submitted it
 
-  rating  Float @default(4.4)
+  /// Average and count of the course's Review rows; 0 and 0 until the first one.
+  rating  Float @default(0)
   reviews Int   @default(0)
 
   createdAt DateTime @default(now())

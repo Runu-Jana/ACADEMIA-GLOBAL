@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Clock, Monitor, ShieldCheck, GitCompare, Check, Sparkles, Briefcase, Heart } from 'lucide-react'
 import { CourseThumb, UniversityMark } from './course-thumb'
 import { Badge } from '@/components/ui/badge'
-import { Stars } from '@/components/ui/stars'
+import { CourseRating } from '@/components/ui/stars'
 import { buttonVariants } from '@/components/ui/button'
 import { TiltCard } from '@/components/fx/tilt-card'
 import { useCompare } from '@/lib/use-compare'
@@ -128,7 +128,7 @@ export function CourseCard({
           >
             {course.university.name}
           </Link>
-          <Stars rating={course.rating} size={12} className="ml-auto shrink-0" />
+          <CourseRating rating={course.rating} reviews={course.reviews} size={12} className="ml-auto shrink-0" />
         </div>
 
         <div className="mt-3 flex flex-wrap gap-1.5">

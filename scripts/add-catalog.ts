@@ -42,7 +42,8 @@ async function main() {
     const discountPct = c.originalFee
       ? Math.round(((c.originalFee - c.feePerYear) / c.originalFee) * 100)
       : 0
-    const { university, ...rest } = c
+    // Ratings come only from real reviews, so the sample figures are left out.
+    const { university, rating: _rating, reviews: _reviews, ...rest } = c
     const data = {
       ...rest,
       originalFee: c.originalFee ?? null,

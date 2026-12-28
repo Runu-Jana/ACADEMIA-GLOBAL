@@ -7,6 +7,15 @@
 // window, so the app comes up cleanly instead of looping.
 import { execSync } from 'node:child_process'
 
+/** Course ratings come only from real reviews. A failure here must never keep the site down. */
+function syncRatings() {
+  try {
+    execSync('npx prisma db execute --schema prisma/schema.prisma --file scripts/sync-course-ratings.sql', { stdio: 'inherit' })
+  } catch {
+    console.warn('[prestart] could not refresh course ratings — starting anyway')
+  }
+}
+
 const MAX_ATTEMPTS = 10
 const DELAY_MS = 3000
 
@@ -14,6 +23,7 @@ for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
   try {
     execSync('npx prisma db push --skip-generate', { stdio: 'inherit' })
     console.log('[prestart] database schema is in sync')
+    syncRatings()
     process.exit(0)
   } catch {
     if (attempt === MAX_ATTEMPTS) {

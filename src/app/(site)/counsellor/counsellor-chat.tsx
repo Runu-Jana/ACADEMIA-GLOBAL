@@ -17,7 +17,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
-import { Stars } from '@/components/ui/stars'
+import { CourseRating } from '@/components/ui/stars'
 import { UniversityMark } from '@/components/course/course-thumb'
 import { useCompare } from '@/lib/use-compare'
 import { cn, formatINR, initials } from '@/lib/utils'
@@ -510,7 +510,7 @@ function RecCard({ course }: { course: CourseRec }) {
           {formatINR(course.feePerYear)}
           <span className="ml-1 text-[10.5px] font-medium text-muted-foreground">/ year</span>
         </span>
-        <Stars rating={course.rating} count={course.reviews} size={11} />
+        <CourseRating rating={course.rating} reviews={course.reviews} showCount size={11} />
         <span className="chip">
           {course.level} · {modeLabel}
         </span>

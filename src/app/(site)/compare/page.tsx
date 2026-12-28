@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { CourseThumb, UniversityMark } from '@/components/course/course-thumb'
 import { Badge } from '@/components/ui/badge'
-import { Stars } from '@/components/ui/stars'
+import { CourseRating } from '@/components/ui/stars'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Aurora, GridPattern } from '@/components/fx/aurora'
 import { useCompare, MAX_COMPARE } from '@/lib/use-compare'
@@ -180,8 +180,8 @@ export default function ComparePage() {
       label: 'Rating',
       render: (c) => (
         <span className="block">
-          <Stars rating={c.rating} count={c.reviews} size={12} />
-          {c.rating === topRated && <Best label="Top rated" />}
+          <CourseRating rating={c.rating} reviews={c.reviews} showCount size={12} />
+          {c.reviews > 0 && c.rating === topRated && <Best label="Top rated" />}
         </span>
       ),
     },

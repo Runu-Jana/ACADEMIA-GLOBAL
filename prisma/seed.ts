@@ -1,3 +1,4 @@
+import { syncCourseRating } from '../src/lib/course-rating'
 import { PrismaClient } from '@prisma/client'
 import { UNIVERSITIES, COURSES, type CourseSeed } from './seed-catalog'
 import { BOOKS, STATIONERY } from './shop-catalog'
@@ -427,8 +428,6 @@ async function main() {
         highlights: c.highlights,
         skills: c.skills,
         recruiters: c.recruiters,
-        rating: c.rating,
-        reviews: c.reviews,
         featured: c.featured ?? false,
         hasLiveClass: c.hasLiveClass ?? true,
         hasPlacement: c.hasPlacement ?? true,
@@ -649,6 +648,9 @@ async function main() {
       courseId: courseIdBySlug['online-bca'],
     },
   })
+
+  // Course ratings come from the reviews above, never from the sample catalogue.
+  for (const id of Object.values(courseIdBySlug)) await syncCourseRating(prisma, id)
 
   // ---------------------------------------------------------- learning paths
   // Curated, ordered tracks of existing courses toward one career outcome —
