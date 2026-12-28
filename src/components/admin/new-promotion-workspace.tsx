@@ -60,7 +60,7 @@ function CampaignCopyPanel({ copy }: { copy: CampaignCopy }) {
       <h3 className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Campaign copy</h3>
       {copy.rationale && <p className="mt-2 text-[12.5px] italic text-muted-foreground">{copy.rationale}</p>}
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {copy.banner && (
           <div className="rounded-xl border border-border bg-muted/30 p-3.5">
             <div className="mb-1.5 flex items-center justify-between gap-2">

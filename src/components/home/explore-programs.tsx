@@ -13,7 +13,7 @@ export async function ExplorePrograms() {
     <section className="container py-14">
       <SectionTitle center eyebrow={t('eyebrow')} title={t('title')} sub={t('sub')} />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {programs.map((p, i) => (
           <Reveal key={p.mkey} delay={i * 80}>
             <TiltCard className="group h-full" intensity={8}>

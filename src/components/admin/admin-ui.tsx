@@ -34,7 +34,8 @@ export function PageHeader({
 /** Every admin table is wrapped in this so it scrolls instead of breaking 360px. */
 export function TableWrap({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn('-mx-px overflow-x-auto', className)}>
+    // `relative` keeps hidden (sr-only) labels in the table from widening the page.
+    <div className={cn('relative -mx-px overflow-x-auto', className)}>
       <div className="min-w-[44rem] px-px">{children}</div>
     </div>
   )
@@ -121,7 +122,7 @@ export function StatTile({
       <div className="flex items-start justify-between gap-3">
         {/* min-w-0 + break-words: a long word like "APPLICATIONS" in a narrow
             6-up tile used to push the icon out past the card's edge. */}
-        <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{label}</p>
+        <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground max-sm:normal-case max-sm:tracking-normal">{label}</p>
         <span
           className={cn(
             'grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br',

@@ -203,7 +203,7 @@ export default async function UniversityProfilePage({
               ))}
             </div>
 
-            <dl className="mt-5 grid gap-3 sm:grid-cols-2">
+            <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[
                 { icon: CalendarDays, label: 'Established', value: String(university.estYear) },
                 { icon: MapPin, label: 'Location', value: `${university.city}, ${university.state}` },
@@ -250,7 +250,7 @@ export default async function UniversityProfilePage({
           </Panel>
 
           <Panel title="Highlights">
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {highlights.map((item) => (
                 <li key={item} className="flex items-start gap-2.5 text-[13px]">
                   <BadgeCheck aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-accent-green" />
@@ -349,7 +349,7 @@ export default async function UniversityProfilePage({
             </div>
           )}
           {courses.length > 0 ? (
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {courses.map((c) => (
                 <CourseCard key={c.id} course={c} />
               ))}

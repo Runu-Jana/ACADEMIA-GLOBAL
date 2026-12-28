@@ -147,7 +147,7 @@ export function ProgrammeForm({ course }: { course?: ProgrammeInitial }) {
           <Input value={form.subtitle} onChange={set('subtitle')} placeholder="A short line that sells the programme." required />
         </Field>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field label="Level" required>
             <SelectMenu
               value={form.level}
@@ -178,7 +178,7 @@ export function ProgrammeForm({ course }: { course?: ProgrammeInitial }) {
       {/* ------------------------------------------------------ fees + duration */}
       <section className="card-base space-y-4 p-5">
         <h2 className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Duration & fees</h2>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Duration (years)" required>
             <Input type="number" step="0.25" min="0.25" value={form.durationYears} onChange={set('durationYears')} required />
           </Field>
@@ -209,7 +209,7 @@ export function ProgrammeForm({ course }: { course?: ProgrammeInitial }) {
         <Field label="Highlights" hint="Comma separated">
           <Input value={form.highlights} onChange={set('highlights')} placeholder="Live weekend classes, Industry capstone, Placement support" />
         </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Skills you'll gain" hint="Comma separated">
             <Input value={form.skills} onChange={set('skills')} placeholder="Python, SQL, Forecasting" />
           </Field>

@@ -357,7 +357,7 @@ export function CoursePlayer({
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         {/* ------------------------------------------------- left panel */}
         <div className="order-2 lg:order-1">
           <div className="lg:sticky lg:top-[84px]">

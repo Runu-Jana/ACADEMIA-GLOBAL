@@ -125,7 +125,7 @@ export function StructureEditor({ courseId, terms }: { courseId: string; terms: 
       {/* -------------------------------------------------- add subject */}
       <form onSubmit={addSubject} className="card-base holo-ring p-4">
         <h3 className="mb-3 text-[13.5px] font-bold">Add a subject</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Field label="Semester">
             <SelectMenu
               value={sub.termId}

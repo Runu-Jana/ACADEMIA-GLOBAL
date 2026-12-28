@@ -93,7 +93,7 @@ export default async function MembershipPage({
         )}
 
         {/* -------------------------------------------------------- plan cards */}
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {MEMBERSHIP_PLANS.map((plan, i) => {
             const featured = Boolean(plan.popular)
             const save = savingsPct(plan)
@@ -149,7 +149,7 @@ export default async function MembershipPage({
         {/* ---------------------------------------------------- what's included */}
         <section className="mt-12 rounded-3xl border border-border bg-muted/30 p-6 sm:p-8">
           <h2 className="font-display text-xl font-extrabold tracking-tight">{t('included.heading')}</h2>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {INCLUDED.map((fk) => (
               <li key={fk} className="flex items-start gap-2.5 text-[13.5px]">
                 <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />

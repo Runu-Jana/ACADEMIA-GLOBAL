@@ -172,7 +172,7 @@ export function BrochureGate({
               <Field label={t('fullName')} required>
                 <Input ref={firstRef} value={form.name} onChange={set('name')} placeholder={t('bNamePlaceholder')} maxLength={80} autoComplete="name" />
               </Field>
-              <div className="grid gap-3.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                 <Field label={t('email')} required>
                   <Input type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" maxLength={120} autoComplete="email" />
                 </Field>

@@ -160,7 +160,7 @@ export function CourseForm({
       <section className="card-base p-4 sm:p-5">
         <h3 className="mb-4 text-[15px] font-bold">Basics</h3>
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Course title" required className="sm:col-span-2">
             <Input
               value={values.title}
@@ -251,7 +251,7 @@ export function CourseForm({
       <section className="card-base p-4 sm:p-5">
         <h3 className="mb-4 text-[15px] font-bold">Duration &amp; Fees</h3>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Duration (years)" required hint="Decimals allowed, e.g. 1.5">
             <Input
               type="number"
@@ -363,7 +363,7 @@ export function CourseForm({
       <section className="card-base p-4 sm:p-5">
         <h3 className="mb-4 text-[15px] font-bold">Flags</h3>
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {(
             [
               ['isUgcEntitled', 'UGC entitled'],

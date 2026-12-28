@@ -18,7 +18,7 @@ export async function RestartPanel() {
   const [t, th] = await Promise.all([getTranslations('home.restart'), getTranslations('header')])
   return (
     <section className="container py-4">
-      <div className="grid gap-5 lg:grid-cols-[1.9fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.9fr_1fr]">
         {/* -------------------------------------------------- dark path panel */}
         <Reveal>
           <div className="relative h-full overflow-hidden rounded-3xl bg-primary-900 p-6 text-white shadow-lift sm:p-7">

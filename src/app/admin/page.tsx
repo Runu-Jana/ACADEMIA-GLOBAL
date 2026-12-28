@@ -158,7 +158,7 @@ export default async function AdminDashboardPage() {
         {opsTiles.map((t) => (
           <Link key={t.label} href={t.href} className="card-base holo-ring holo-ring-hover flex h-full flex-col p-4 transition-transform duration-300 hover:-translate-y-0.5">
             <div className="flex items-start justify-between gap-2">
-              <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{t.label}</p>
+              <p className="min-w-0 break-words text-[11px] font-bold uppercase tracking-wider text-muted-foreground max-sm:normal-case max-sm:tracking-normal">{t.label}</p>
               <t.icon className={`h-4 w-4 shrink-0 ${t.tone}`} />
             </div>
             {/* mt-auto keeps values level across tiles whose labels wrap. */}
@@ -169,7 +169,7 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* ------------------------------------------- enrolments + breakdown */}
-      <div className="mt-5 grid gap-4 xl:grid-cols-[1.55fr_1fr]">
+      <div className="mt-5 grid grid-cols-1 gap-4 xl:grid-cols-[1.55fr_1fr]">
         <Reveal delay={60}>
           <section className="card-base overflow-hidden" aria-labelledby="recent-enrolments">
             <div className="flex items-center justify-between gap-3 border-b border-border p-4">
@@ -309,7 +309,7 @@ export default async function AdminDashboardPage() {
               </Link>
             </div>
           ) : (
-            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {recentUploads.map((m) => (
                 <li
                   key={m.id}

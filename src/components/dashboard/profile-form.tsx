@@ -80,7 +80,7 @@ export function ProfileForm({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
       {/* ---------------------------------------------------------- form */}
       <form onSubmit={onSubmit} className="card-base holo-ring order-2 p-5 lg:order-1">
         <h2 className="font-display text-lg font-extrabold">Personal details</h2>
@@ -106,7 +106,7 @@ export function ProfileForm({
           )}
         </div>
 
-        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Full name" required className="sm:col-span-2">
             <Input
               value={form.name}

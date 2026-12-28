@@ -70,7 +70,7 @@ export default async function SupportPage() {
         sub={`Hi ${firstName} — here's how to reach us and the answers students ask for most.`}
       />
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {CHANNELS.map((c, i) => {
           const Icon = c.icon
           const external = c.href.startsWith('mailto:') || c.href.startsWith('tel:')

@@ -240,7 +240,7 @@ export function HeaderClient({ user }: { user: HeaderUser }) {
         )}
       >
         {/* ---------------------------------------------------- primary bar */}
-        <div className="container flex h-16 items-center gap-3 lg:h-[68px]">
+        <div className="container flex h-16 items-center gap-2 sm:gap-3 lg:h-[68px]">
           <button
             type="button"
             onClick={() => setDrawer(true)}
@@ -254,7 +254,7 @@ export function HeaderClient({ user }: { user: HeaderUser }) {
 
           <SearchBox variant="bar" className="ml-auto hidden max-w-md flex-1 md:block lg:ml-6" />
 
-          <div className="ml-auto flex items-center gap-1.5 md:ml-3">
+          <div className="ml-auto flex items-center gap-1 sm:gap-1.5 md:ml-3">
             <Link
               href="/counsellor"
               aria-current={isActive('/counsellor') ? 'page' : undefined}
@@ -315,13 +315,13 @@ export function HeaderClient({ user }: { user: HeaderUser }) {
                   onClick={() => setMenu((v) => !v)}
                   aria-expanded={menu}
                   aria-haspopup="menu"
-                  className="flex items-center gap-2 rounded-xl border border-border py-1 pl-1 pr-2 transition-colors hover:border-primary-300"
+                  className="flex items-center gap-2 rounded-xl border border-border py-1 pl-1 pr-2 max-[349px]:pr-1 transition-colors hover:border-primary-300"
                 >
                   <span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-fade text-[11px] font-bold text-white">
                     {initials(user.name)}
                   </span>
                   <ChevronDown
-                    className={cn('h-3.5 w-3.5 text-muted-foreground transition-transform', menu && 'rotate-180')}
+                    className={cn('max-[349px]:hidden h-3.5 w-3.5 text-muted-foreground transition-transform', menu && 'rotate-180')}
                   />
                 </button>
 
@@ -359,7 +359,7 @@ export function HeaderClient({ user }: { user: HeaderUser }) {
                 <Link href="/login" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'hidden sm:inline-flex' })}>
                   {th('login')}
                 </Link>
-                <Link href="/signup" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
+                <Link href="/signup" className={buttonVariants({ variant: 'primary', size: 'sm', className: 'max-[349px]:hidden' })}>
                   {th('signUp')}
                 </Link>
               </>

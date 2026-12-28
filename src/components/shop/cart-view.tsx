@@ -93,7 +93,7 @@ export function CartView() {
     'grid h-11 w-11 place-items-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent sm:h-9 sm:w-9'
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="space-y-3">
         {(priced.removed.length > 0 || priced.adjusted) && (
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[13px] dark:border-amber-500/25 dark:bg-amber-500/10">

@@ -62,7 +62,7 @@ export default async function ForUniversitiesPage({
         <Aurora palette="holo" density={3} />
         <GridPattern className="opacity-30" />
 
-        <div className="container relative z-10 grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr]">
+        <div className="container relative z-10 grid grid-cols-1 items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.05fr_0.95fr]">
           <Reveal>
             <div>
               <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm">
@@ -78,7 +78,7 @@ export default async function ForUniversitiesPage({
                 for the admissions we send you.
               </p>
 
-              <ol className="mt-8 grid gap-3 sm:grid-cols-3">
+              <ol className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {STEPS.map((s) => (
                   <li key={s.n} className="rounded-2xl border border-white/15 bg-white/5 p-3.5 backdrop-blur-sm">
                     <span className="grid h-8 w-8 place-items-center rounded-lg bg-white/15 text-[13px] font-extrabold">
@@ -137,7 +137,7 @@ export default async function ForUniversitiesPage({
 
       {/* ----------------------------------------------------------- benefits */}
       <section className="container py-12 sm:py-14">
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
           {BENEFITS.map((b, i) => {
             const Icon = b.icon
             return (
@@ -164,7 +164,7 @@ export default async function ForUniversitiesPage({
               carousel and at the top of the Universities page, with your own banner image if you have one.
               Position 1 is the first slide.
             </p>
-            <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {slots.map((s) => (
                 <li key={s.rank} className="rounded-2xl border border-border p-4">
                   <p className="text-[13px] font-bold">Position {s.rank}</p>

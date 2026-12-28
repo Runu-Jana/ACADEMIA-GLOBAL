@@ -210,7 +210,7 @@ export default async function DashboardPage() {
       </Reveal>
 
       {/* --------------------------------------------------- stat tiles */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Reveal>
           <StatTile
             label="My Courses"
@@ -251,7 +251,7 @@ export default async function DashboardPage() {
         </Reveal>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
         {/* ------------------------------------------ continue learning */}
         <section aria-labelledby="continue-heading">
           <PanelHeading

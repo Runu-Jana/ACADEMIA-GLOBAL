@@ -94,7 +94,7 @@ export function TestSettings({
           {error}
         </p>
       )}
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <Field label="Test title" required className="sm:col-span-2">
           <Input value={form.title} onChange={set('title')} maxLength={140} />
         </Field>

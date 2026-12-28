@@ -52,7 +52,7 @@ export default async function ScholarshipsPage() {
           sub={t('sectionSub')}
         />
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {schemes.map((s, i) => (
             <Reveal key={s.slug} delay={i * 60}>
               <TiltCard className="group h-full" intensity={8}>
@@ -77,7 +77,7 @@ export default async function ScholarshipsPage() {
       </section>
 
       <section className="container pb-14">
-        <div className="grid gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
           <Reveal>
             <div className="card-base h-full p-6">
               <h2 className="font-display text-xl font-extrabold">{t('emiTitle')}</h2>

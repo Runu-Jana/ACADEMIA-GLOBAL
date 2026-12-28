@@ -161,7 +161,7 @@ export function MaterialsBrowser({
       </div>
 
       {filtered.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((m) => (
             <li key={m.id}>
               <TiltCard className="group h-full" intensity={5} scale={1.01}>

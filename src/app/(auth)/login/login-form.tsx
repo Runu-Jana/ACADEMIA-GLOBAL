@@ -168,7 +168,7 @@ export function LoginForm() {
             <Sparkles className="h-3.5 w-3.5" />
             Demo accounts
           </p>
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {demoAccounts.map((a) => (
               <button
                 key={a.email}

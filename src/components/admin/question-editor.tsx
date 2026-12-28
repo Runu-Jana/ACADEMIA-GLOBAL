@@ -124,7 +124,7 @@ export function QuestionEditor({ testId, questions }: { testId: string; question
                 </button>
               </div>
             </div>
-            <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            <ul className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {q.options.map((opt, oi) => (
                 <li
                   key={oi}

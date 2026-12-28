@@ -35,7 +35,7 @@ export function Logo({
         <span className="flex flex-col gap-1 leading-none">
           <span
             className={cn(
-              'whitespace-nowrap font-display text-[17px] font-extrabold tracking-tight',
+              'whitespace-nowrap font-display text-[15px] font-extrabold tracking-tight sm:text-[17px]',
               invert ? 'text-white' : 'text-primary-800 dark:text-white',
             )}
           >
@@ -43,7 +43,7 @@ export function Logo({
           </span>
           <span
             className={cn(
-              'text-[8.5px] font-bold uppercase tracking-[.155em]',
+              'text-[7.5px] font-bold uppercase tracking-[.155em] sm:text-[8.5px]',
               invert ? 'text-white/70' : 'text-primary-500 dark:text-primary-300',
             )}
           >

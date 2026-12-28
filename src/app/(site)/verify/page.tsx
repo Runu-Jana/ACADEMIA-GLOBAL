@@ -44,7 +44,7 @@ export default async function VerifyPage({ searchParams }: { searchParams: Searc
 
         {/* ------------------------------------------------------ assurances */}
         <Reveal delay={140}>
-          <ul className="mt-5 grid gap-3 sm:grid-cols-3">
+          <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
             {[
               {
                 icon: Lock,

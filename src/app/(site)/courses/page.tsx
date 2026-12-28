@@ -208,7 +208,7 @@ export default async function CoursesPage({
         id="course-results"
         className="container scroll-mt-24 py-8 lg:scroll-mt-28 lg:py-10"
       >
-        <div className="grid items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)] xl:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[264px_minmax(0,1fr)] xl:gap-8">
           <CourseFilterSidebar counts={counts} />
 
           <div className="min-w-0">
@@ -258,7 +258,7 @@ export default async function CoursesPage({
               </div>
             ) : (
               <>
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                   {courses.map((course, i) => (
                     <Reveal key={course.id} delay={Math.min(i, 8) * 55}>
                       <CourseCard course={course} />

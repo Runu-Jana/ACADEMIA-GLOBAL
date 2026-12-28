@@ -87,7 +87,7 @@ export function PartnerApplyForm() {
         />
       </Field>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Your name" required>
           <Input value={form.contactName} onChange={set('contactName')} placeholder="Full name" autoComplete="name" required />
         </Field>
@@ -96,7 +96,7 @@ export function PartnerApplyForm() {
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="Phone" hint="Optional">
           <Input type="tel" value={form.phone} onChange={set('phone')} placeholder="+91 98765 43210" autoComplete="tel" />
         </Field>
@@ -105,7 +105,7 @@ export function PartnerApplyForm() {
         </Field>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="City" hint="Optional">
           <Input value={form.city} onChange={set('city')} placeholder="e.g. Pune" autoComplete="address-level2" />
         </Field>

@@ -80,7 +80,7 @@ export default async function PathsPage() {
             </Link>
           </div>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
             {paths.map((p, i) => (
               <Reveal key={p.slug} delay={Math.min(i, 6) * 50}>
                 <Link

@@ -276,7 +276,7 @@ export function DirectoryIngest({
             />
           </Field>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Institution name" required className="sm:col-span-3">
               <Input value={newUni.name} onChange={(e) => setNewUni((u) => ({ ...u, name: e.target.value }))} placeholder="e.g. Anna University" maxLength={120} />
             </Field>

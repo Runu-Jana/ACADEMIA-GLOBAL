@@ -236,7 +236,7 @@ export function UniversityGrid({ universities }: { universities: UniversityCardD
             {sponsored.map((u) => <SponsoredBanner key={u.id} u={u} />)}
           </div>
         )}
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {organic.map((u, i) => {
             const hue = [...u.name].reduce((a, c) => a + c.charCodeAt(0), 0) % 360
             return (

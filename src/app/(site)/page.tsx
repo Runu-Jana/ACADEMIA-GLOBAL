@@ -89,7 +89,7 @@ export default async function HomePage() {
             </Link>
           }
         />
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {featured.map((c, i) => (
             <Reveal key={c.id} delay={i * 60}>
               <CourseCard course={c} />
@@ -102,7 +102,7 @@ export default async function HomePage() {
 
       {/* ---------------------------------------- universities + popular exams */}
       <section className="container py-10">
-        <div className="grid gap-5 lg:grid-cols-[2.2fr_1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[2.2fr_1fr]">
           <div className="min-w-0">
             <SectionTitle
               eyebrow={t('universities.eyebrow')}

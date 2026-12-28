@@ -207,7 +207,7 @@ export function UniversityForm({
       <section className="card-base p-4 sm:p-5">
         <h3 className="mb-4 text-[15px] font-bold">Basics</h3>
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="University name" required className="sm:col-span-2">
             <Input
               value={values.name}
@@ -335,7 +335,7 @@ export function UniversityForm({
       <section className="card-base p-4 sm:p-5">
         <h3 className="mb-4 text-[15px] font-bold">Stats</h3>
 
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Rating (0–5)">
             <Input
               type="number"
@@ -362,7 +362,7 @@ export function UniversityForm({
       <section className="card-base p-4 sm:p-5">
         <h3 className="mb-4 text-[15px] font-bold">Visibility &amp; partnership</h3>
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Partner status" hint="Only ACTIVE partners' courses can be enrolled (paid).">
             <SelectMenu
               value={values.partnerStatus}
@@ -384,7 +384,7 @@ export function UniversityForm({
           </Field>
         </div>
 
-        <div className="mt-3.5 grid gap-2.5 sm:grid-cols-2">
+        <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {(
             [
               ['listed', 'Listed in the public directory'],
@@ -413,7 +413,7 @@ export function UniversityForm({
           can add and submit its own programmes — the same access an approved partner sign-up gets.
         </p>
 
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Contact name">
             <Input
               value={values.contactName}

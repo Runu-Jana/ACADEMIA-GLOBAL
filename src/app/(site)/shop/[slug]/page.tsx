@@ -203,7 +203,7 @@ export default async function ProductPage({
           <span className="line-clamp-1 font-semibold text-foreground">{product.title}</span>
         </nav>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-10">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-10">
           {/* -------------------------------------------------- gallery */}
           <div className="lg:sticky lg:top-24 lg:self-start">
             {/* Carousel + zoom lightbox. Capped and centred on a phone: at full
@@ -321,7 +321,7 @@ export default async function ProductPage({
             {highlights.length > 0 && (
               <section className="mt-7">
                 <h2 className="font-display text-lg font-extrabold tracking-tight">{t('detail.highlights')}</h2>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {highlights.map((h) => (
                     <li key={h} className="flex items-start gap-2 text-[13.5px]">
                       <Check aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-primary-500" />

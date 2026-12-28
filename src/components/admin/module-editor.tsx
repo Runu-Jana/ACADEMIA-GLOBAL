@@ -501,7 +501,7 @@ function ModuleRow({
             </p>
           )}
 
-          <form onSubmit={submitLesson} className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
+          <form onSubmit={submitLesson} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto_auto_auto]">
             <Input
               value={lessonTitle}
               onChange={(e) => setLessonTitle(e.target.value)}
@@ -666,7 +666,7 @@ function LessonEditForm({
             streaming URL takes precedence over the Video URL above and, with a download URL, lets
             learners save the lesson for offline viewing. Leave blank to keep using the Video URL.
           </p>
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <label className="block sm:col-span-2">
               <span className="mb-1 block text-[11px] font-bold text-muted-foreground">Streaming URL (HLS .m3u8)</span>
               <Input

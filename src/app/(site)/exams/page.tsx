@@ -39,7 +39,7 @@ export default async function ExamsPage() {
           sub={t('sectionSub')}
         />
 
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {EXAMS.map((e, i) => (
             <Reveal key={e.name} delay={i * 50}>
               <TiltCard className="group h-full" intensity={7}>

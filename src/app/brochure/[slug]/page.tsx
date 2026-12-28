@@ -93,7 +93,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
       {/* -------------------------------------------------------------- sheet */}
       <div className="sheet mx-auto my-6 w-[210mm] max-w-full bg-white shadow-xl print:my-0">
         {/* masthead */}
-        <header className="flex items-start justify-between gap-4 bg-gradient-to-br from-blue-800 to-indigo-700 px-8 py-6 text-white">
+        <header className="flex items-start justify-between gap-4 bg-gradient-to-br from-blue-800 to-indigo-700 px-8 py-6 text-white max-sm:flex-col max-sm:px-5">
           <div>
             <div className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-widest text-white/80">
               <GraduationCap className="h-4 w-4" />
@@ -117,7 +117,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
         </header>
 
         {/* fact strip */}
-        <div className="grid grid-cols-4 border-b border-slate-200">
+        <div className="grid grid-cols-4 border-b max-sm:grid-cols-2 border-slate-200">
           {facts.map((f) => {
             const Icon = f.icon
             return (
@@ -132,7 +132,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
           })}
         </div>
 
-        <div className="space-y-6 px-8 py-6">
+        <div className="space-y-6 px-8 py-6 max-sm:px-5">
           {/* about */}
           <section className="avoid-break">
             <SectionTitle icon={BookOpen}>Programme Overview</SectionTitle>
@@ -140,7 +140,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
           </section>
 
           {/* fee breakdown */}
-          <section className="avoid-break grid grid-cols-3 gap-3">
+          <section className="avoid-break grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <FeeCard label="Fee / year" value={formatINR(course.feePerYear)} />
             <FeeCard label={`Total (${durationLabel})`} value={formatINR(totalFee)} />
             <FeeCard label="EMI from" value={`${formatINR(emi)}/mo`} accent />
@@ -150,7 +150,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
           {highlights.length > 0 && (
             <section className="avoid-break">
               <SectionTitle icon={Sparkles}>Key Highlights</SectionTitle>
-              <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5">
+              <ul className="grid grid-cols-2 gap-x-6 gap-y-1.5 max-sm:grid-cols-1">
                 {highlights.map((h) => (
                   <li key={h} className="flex items-start gap-2 text-[12.5px] text-slate-700">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -178,7 +178,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
           )}
 
           {/* two-up: eligibility + skills */}
-          <section className="avoid-break grid grid-cols-2 gap-6">
+          <section className="avoid-break grid grid-cols-2 gap-6 max-sm:grid-cols-1">
             <div>
               <SectionTitle icon={ShieldCheck}>Eligibility</SectionTitle>
               <p className="text-[12.5px] leading-relaxed text-slate-700">{course.eligibility}</p>
@@ -228,7 +228,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
         </div>
 
         {/* CTA footer */}
-        <footer className="avoid-break flex items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 px-8 py-5">
+        <footer className="avoid-break flex items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 px-8 py-5 max-sm:flex-col max-sm:items-start max-sm:px-5">
           <div>
             <p className="flex items-center gap-1.5 text-[13px] font-extrabold text-slate-900">
               <Wallet className="h-4 w-4 text-blue-700" />
@@ -238,7 +238,7 @@ export default async function BrochurePage({ params }: { params: Promise<{ slug:
               Apply online at {applyUrl} · No-cost EMI available
             </p>
           </div>
-          <div className="text-right text-[11.5px] text-slate-500">
+          <div className="text-right text-[11.5px] text-slate-500 max-sm:text-left">
             <p className="font-semibold text-slate-700">Shiksha Sarthi</p>
             <p>{SUPPORT_EMAIL} · {SUPPORT_PHONE}</p>
           </div>

@@ -151,8 +151,8 @@ export default async function AdminShopOrdersPage({ searchParams }: { searchPara
                   <Td className="max-w-[16rem]">
                     <ul className="space-y-0.5 text-[12px] text-muted-foreground">
                       {o.items.map((i) => (
-                        <li key={i.id} className="truncate">
-                          {i.title} <span className="whitespace-nowrap">× {i.qty}</span>
+                        <li key={i.id} className="flex gap-1">
+                          <span className="truncate">{i.title}</span> <span className="shrink-0">× {i.qty}</span>
                         </li>
                       ))}
                     </ul>

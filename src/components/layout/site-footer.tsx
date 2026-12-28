@@ -110,7 +110,7 @@ export async function SiteFooter() {
           </ul>
         </div>
 
-        <div className="grid gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)_1.3fr]">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[1.4fr_repeat(4,1fr)_1.3fr]">
           <div>
             <Logo invert />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">{t('tagline')}</p>

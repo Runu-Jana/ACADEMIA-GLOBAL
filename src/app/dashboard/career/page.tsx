@@ -19,7 +19,7 @@ export default async function CareerKitHubPage() {
         sub="Four AI tools that turn your Shiksha Sarthi record into a plan — find your direction, map the skills, write your SOP and prep for the interview."
       />
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {TOOL_ORDER.map((key) => {
           const t = TOOL_CONFIGS[key]
           const Icon = t.icon

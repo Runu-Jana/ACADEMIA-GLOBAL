@@ -224,7 +224,7 @@ export default async function AcademicsPage() {
                   <CalendarDays className="h-4 w-4 text-primary-600" />
                   Upcoming
                 </p>
-                <ul className="grid gap-2 sm:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {e.batch.events.map((ev) => (
                     <li
                       key={ev.id}

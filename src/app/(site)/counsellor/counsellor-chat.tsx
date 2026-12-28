@@ -395,7 +395,7 @@ function IntroForm({
         <Field label="Your name" required>
           <Input value={form.name} onChange={set('name')} placeholder="e.g. Aditi Sharma" maxLength={80} />
         </Field>
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label="Email" required>
             <Input type="email" value={form.email} onChange={set('email')} placeholder="you@example.com" maxLength={120} />
           </Field>

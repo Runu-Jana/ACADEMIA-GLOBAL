@@ -80,7 +80,7 @@ export default async function AdminCourseAcademicsPage({ params }: { params: Pro
           <GenerateStructure courseId={course.id} size="lg" />
         </div>
       ) : (
-        <div className="grid items-start gap-8 xl:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-8 xl:grid-cols-2">
           <section>
             <h2 className="mb-3 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Structure</h2>
             <StructureEditor courseId={course.id} terms={course.terms} />

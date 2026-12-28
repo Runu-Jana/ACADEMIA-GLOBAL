@@ -76,7 +76,7 @@ export default async function AboutPage() {
 
       <section className="container py-8">
         <SectionTitle center eyebrow={t('valuesEyebrow')} title={t('valuesTitle')} />
-        <div className="grid gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {values.map((v, i) => (
             <Reveal key={v.key} delay={i * 80}>
               <TiltCard className="group h-full" intensity={8}>

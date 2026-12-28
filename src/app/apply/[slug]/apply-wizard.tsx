@@ -543,7 +543,7 @@ export function ApplyWizard({
               sub={t('s1sub')}
             />
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label={t('fullName')} required className="sm:col-span-2">
                 <Input value={personal.fullName} onChange={setP('fullName')} placeholder={t('fullNamePlaceholder')} autoComplete="name" />
               </Field>
@@ -602,7 +602,7 @@ export function ApplyWizard({
               <p><span className="font-semibold text-foreground">{t('eligibility')}</span> {course.eligibility}</p>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label={t('qualification')} required>
                 <SelectMenu
                   value={education.qualification}
@@ -657,7 +657,7 @@ export function ApplyWizard({
               </div>
             </div>
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label={t('preferredIntake')} required>
                 <SelectMenu
                   value={program.intake}

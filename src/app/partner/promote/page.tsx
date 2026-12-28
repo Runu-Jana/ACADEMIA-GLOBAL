@@ -57,7 +57,7 @@ export default async function PartnerPromotePage({ searchParams }: { searchParam
       {board.length === 0 ? (
         <p className="card-base p-6 text-[13.5px] text-muted-foreground">No positions are on sale right now.</p>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {board.map((s, i) => (
             <li key={s.rank} className="card-base flex flex-col p-5">
               <div className="flex items-center justify-between gap-2">

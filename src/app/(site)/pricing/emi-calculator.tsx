@@ -24,7 +24,7 @@ export function EmiCalculator() {
 
   return (
     <div className="card-base holo-ring mx-auto max-w-2xl p-6">
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <label htmlFor="emi-fee" className="mb-1.5 block text-[13px] font-semibold">
             {tr('fee')}

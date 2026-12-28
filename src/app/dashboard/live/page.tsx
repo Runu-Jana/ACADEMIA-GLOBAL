@@ -105,7 +105,7 @@ export default async function LiveClassesPage() {
             </span>
             Live now
           </h2>
-          <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {live.map((c) => (
               <Card key={c.id} holo className="border-red-200 p-5 dark:border-red-500/30">
                 <div className="flex items-start justify-between gap-3">

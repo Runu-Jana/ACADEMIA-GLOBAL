@@ -66,7 +66,7 @@ export default async function ProgramPage({ params }: Props) {
 
       <section className="container pt-12">
         <SectionTitle title={t('details.browse')} className="mb-5" />
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {program.links.map((l) => (
             <li key={l.key}>
               <Link
@@ -98,7 +98,7 @@ export default async function ProgramPage({ params }: Props) {
           }
         />
         {courses.length > 0 ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {courses.map((c) => <CourseCard key={c.id} course={c} />)}
           </div>
         ) : (

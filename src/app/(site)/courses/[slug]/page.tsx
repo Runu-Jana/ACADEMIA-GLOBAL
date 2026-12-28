@@ -316,7 +316,7 @@ export default async function CourseDetailPage({
             <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
               {course.about}
             </p>
-            <dl className="mt-5 grid gap-3 sm:grid-cols-3">
+            <dl className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
                 { label: t('detail.statModules'), value: String(course.modules.length) },
                 { label: t('detail.statLessons'), value: String(lessonCount) },
@@ -335,7 +335,7 @@ export default async function CourseDetailPage({
           </Panel>
 
           <Panel title={t('detail.panelHighlights')}>
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {highlights.map((h) => (
                 <li
                   key={h}
@@ -511,7 +511,7 @@ export default async function CourseDetailPage({
           </Panel>
 
           <Panel title={t('detail.panelFeeCovers')}>
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {[
                 t('detail.feeCover.material'),
                 t('detail.feeCover.recorded'),
@@ -543,7 +543,7 @@ export default async function CourseDetailPage({
               </p>
             </div>
 
-            <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+            <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               {[
                 { label: t('detail.labelLevel'), value: levelLabel },
                 { label: t('detail.labelMode'), value: modeLabel },
@@ -561,7 +561,7 @@ export default async function CourseDetailPage({
           </Panel>
 
           <Panel title={t('detail.panelDocuments')}>
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {[
                 t('detail.doc.class10'),
                 t('detail.doc.class12'),
@@ -676,7 +676,7 @@ export default async function CourseDetailPage({
           </Panel>
 
           <Panel title={t('detail.panelCareerSupport')}>
-            <ul className="grid gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {[
                 t('detail.career.placementCell'),
                 t('detail.career.resume'),
@@ -918,7 +918,7 @@ export default async function CourseDetailPage({
 
       {/* -------------------------------------------------- content + rail */}
       <section className="container py-8 lg:py-10">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_336px] xl:gap-8">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_336px] xl:gap-8">
           {/* Rail first in the DOM so the price and CTA lead on mobile. */}
           <aside className="lg:order-2 lg:sticky lg:top-24">
             {directory ? (
@@ -1038,7 +1038,7 @@ export default async function CourseDetailPage({
               </Link>
             }
           />
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((c, i) => (
               <Reveal key={c.id} delay={i * 60}>
                 <CourseCard course={c} />

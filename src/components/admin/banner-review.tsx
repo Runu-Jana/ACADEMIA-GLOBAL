@@ -16,7 +16,7 @@ export function BannerReview({ banners }: { banners: Banner[] }) {
       <p className="mt-1 text-[12.5px] text-muted-foreground">
         A new image goes live only after you approve it, and only while the university has a top position.
       </p>
-      <ul className="mt-4 grid gap-5 lg:grid-cols-2">
+      <ul className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-2">
         {banners.map((b) => <BannerRow key={b.id} banner={b} />)}
       </ul>
     </section>

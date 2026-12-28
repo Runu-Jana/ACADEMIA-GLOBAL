@@ -66,7 +66,7 @@ export function CareerKitTool({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
       {/* ------------------------------------------------------------- form */}
       <form onSubmit={generate} className="card-base h-max p-4 sm:p-5 lg:sticky lg:top-[84px]">
         <div className="mb-4 flex items-center gap-2.5">
@@ -209,7 +209,7 @@ export function CareerDoc({ doc }: { doc: AiDoc }) {
             )}
 
             {s.groups.length > 0 && (
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {s.groups.map((g, j) => (
                   <div key={j} className="rounded-xl border border-border bg-muted/40 p-3">
                     <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{g.label}</p>

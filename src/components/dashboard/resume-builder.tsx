@@ -81,7 +81,7 @@ export function ResumeBuilder({
     <div>
       <style dangerouslySetInnerHTML={{ __html: printCss }} />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,25rem)_minmax(0,1fr)]">
         {/* --------------------------------------------------------- form */}
         <form onSubmit={generate} className="card-base h-max p-4 print:hidden sm:p-5 lg:sticky lg:top-[84px]">
           <div className="mb-4 flex items-center gap-2.5">

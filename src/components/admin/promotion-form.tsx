@@ -140,7 +140,7 @@ export function PromotionForm({ promotion }: { promotion?: PromotionFormValues }
   return (
     <form onSubmit={onSubmit} className="max-w-2xl space-y-6">
       <div className="card-base p-5">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Code" required hint="Shown to buyers; entered case-insensitively.">
             <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="DIWALI25" maxLength={40} required />
           </Field>
@@ -167,7 +167,7 @@ export function PromotionForm({ promotion }: { promotion?: PromotionFormValues }
 
       <div className="card-base p-5">
         <h3 className="mb-4 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Discount</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Type" required>
             <SelectMenu
               value={type}
@@ -212,7 +212,7 @@ export function PromotionForm({ promotion }: { promotion?: PromotionFormValues }
 
       <div className="card-base p-5">
         <h3 className="mb-4 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Limits & window</h3>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Minimum order (₹, optional)">
             <Input type="number" value={minSubtotal} onChange={(e) => setMinSubtotal(e.target.value)} min={0} step="0.01" />
           </Field>

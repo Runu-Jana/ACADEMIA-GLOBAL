@@ -141,7 +141,7 @@ export function AssessmentGenerator({ testId }: { testId: string }) {
       )}
 
       {/* ------------------------------------------------------ controls */}
-      <div className="mt-3.5 grid gap-2.5 sm:grid-cols-[auto_auto_1fr]">
+      <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-[auto_auto_1fr]">
         <label className="flex flex-col gap-1 text-[12px] font-semibold text-muted-foreground">
           Questions
           <SelectMenu

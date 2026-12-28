@@ -91,7 +91,7 @@ export function VerifyForm({ initialSerial }: { initialSerial: string }) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[22rem_1fr] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_1fr] lg:items-start">
       {/* ------------------------------------------------------------- form */}
       <form onSubmit={onSubmit} className="card-base holo-ring p-4 sm:p-5">
         <div className="mb-4 flex items-center gap-2.5">

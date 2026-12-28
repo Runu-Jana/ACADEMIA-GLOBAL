@@ -91,7 +91,7 @@ export function LiveClassForm({ courses }: { courses: { id: string; title: strin
         </p>
       )}
 
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
         <Field label="Course" required className="sm:col-span-2">
           <SelectMenu
             value={form.courseId}

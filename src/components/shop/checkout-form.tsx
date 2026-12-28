@@ -255,14 +255,14 @@ export function CheckoutForm({ signedInAs }: { signedInAs?: { name: string; emai
   const payable = Math.max(0, priced.total - discount)
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
+    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="card-base p-5">
         <h2 className="text-[15px] font-extrabold tracking-tight">{t('addressHeading')}</h2>
         <p className="mt-1 text-[12.5px] text-muted-foreground">
           {t('addressSub')}
         </p>
 
-        <div className="mt-4 grid gap-3.5 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <Field label={t('fullName')} className="sm:col-span-2">
             <Input value={address.name} onChange={set('name')} autoComplete="name" maxLength={80} required />
           </Field>

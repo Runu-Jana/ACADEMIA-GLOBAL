@@ -48,7 +48,7 @@ export default async function AdminTestDetailPage({ params }: { params: Promise<
         sub={`${test.module.course.title} · ${test.module.title}`}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
         <div className="lg:sticky lg:top-20">
           <h2 className="mb-2 text-[13px] font-bold uppercase tracking-wider text-muted-foreground">Settings</h2>
           <TestSettings

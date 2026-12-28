@@ -88,7 +88,7 @@ export default async function PathDetailPage({
           <div className="max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone="holo">{tc(`stream.${path.stream}`)}</Badge>
-              {path.featured && <Badge tone="default" className="border-white/30 text-white">{t('detail.popularTrack')}</Badge>}
+              {path.featured && <Badge tone="default" className="border-white/30 bg-white/10 text-white">{t('detail.popularTrack')}</Badge>}
             </div>
             <h1 className="mt-3 text-balance font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
               {path.title}

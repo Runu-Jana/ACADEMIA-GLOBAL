@@ -70,7 +70,7 @@ export default async function AdminModulesPage({ searchParams }: { searchParams:
           No courses match those filters.
         </p>
       ) : (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {courses.map((c, i) => {
             const lessons = c.modules.reduce((n, m) => n + m._count.lessons, 0)
             return (

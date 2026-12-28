@@ -97,7 +97,7 @@ export default async function MyCoursesPage() {
         }
       />
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {enrollments.map((e, i) => {
           const lessons = e.course.modules.flatMap((m) => m.lessons)
           const completed =

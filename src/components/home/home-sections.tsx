@@ -198,7 +198,7 @@ export async function BlogAndCta() {
             </Link>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {posts.map((p) => {
               const Icon = p.icon
               return (

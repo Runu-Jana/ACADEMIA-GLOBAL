@@ -6,7 +6,8 @@ import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth'
 import { buttonVariants } from '@/components/ui/button'
 import { PageHeader } from '@/components/admin/admin-ui'
-import { ProductForm, toFormValues } from '@/components/admin/product-form'
+import { ProductForm } from '@/components/admin/product-form'
+import { toFormValues } from '@/lib/product-form-values'
 
 export const metadata: Metadata = { title: 'Edit Product' }
 export const dynamic = 'force-dynamic'

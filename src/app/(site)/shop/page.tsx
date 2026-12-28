@@ -228,7 +228,7 @@ export default async function ShopPage({
           <span className="font-semibold text-foreground">{t('shop')}</span>
         </nav>
 
-        <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[16rem_1fr]">
           <div className="hidden lg:block">
             <ShopFilterSidebar counts={counts} />
           </div>
