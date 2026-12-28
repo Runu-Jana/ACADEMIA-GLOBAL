@@ -28,6 +28,7 @@ export type CourseCardData = {
   isUgcEntitled: boolean
   hasPlacement: boolean
   hasLiveClass: boolean
+  thumbnailUrl: string | null
   university: { name: string; shortName: string; slug: string }
 }
 
@@ -61,7 +62,7 @@ export function CourseCard({
       )}
     >
       <div className="relative">
-        <CourseThumb stream={course.stream} title={course.title} className="h-36" />
+        <CourseThumb stream={course.stream} title={course.title} photo={course.thumbnailUrl} className="h-36" />
 
         {course.isUgcEntitled && (
           <Badge tone="holo" className="absolute left-3 top-3 shadow-sm">

@@ -353,7 +353,9 @@ model Course {
   skills     Json // string[]
   recruiters Json // string[]
 
+  /// Photo shown on the course tile; empty means the drawn stream artwork.
   thumbnailUrl  String?
+  image         CourseImage?
   isUgcEntitled Boolean @default(true)
   hasPlacement  Boolean @default(true)
   hasLiveClass  Boolean @default(true)
@@ -1409,6 +1411,17 @@ model ListingBooking {
 
   @@index([rank, status, endsAt])
   @@index([universityId, status])
+}
+
+/// A course's tile photo. Bytes live in the database because the app's disk is
+/// wiped on every redeploy. Kept out of Course so listing courses never loads it.
+model CourseImage {
+  id        String   @id @default(cuid())
+  data      Bytes // WebP, re-encoded on upload
+  createdAt DateTime @default(now())
+
+  courseId String @unique
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
 }
 
 /// A partner's own artwork for its sponsored banner. Bytes live in the database

@@ -13,20 +13,34 @@ const streamStyle: Record<string, { grad: string; icon: React.ElementType }> = {
 }
 
 /**
- * Deterministic gradient artwork per stream. Avoids stock photography while
- * still giving each card a distinct, intentional-looking header.
+ * The picture on a course: its uploaded photo, or deterministic gradient
+ * artwork per stream when it has none.
  */
 export function CourseThumb({
   stream,
   title,
   className,
   compact,
+  photo,
 }: {
   stream: string
   title: string
   className?: string
   compact?: boolean
+  /** Uploaded photo address (Course.thumbnailUrl). */
+  photo?: string | null
 }) {
+  if (photo) {
+    return (
+      <div className={cn('relative overflow-hidden bg-muted', className)}>
+        {/* Already sized and compressed on upload, so it skips the image optimizer.
+            Decorative: the course title is always written next to it. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+    )
+  }
+
   const { grad, icon: Icon } = streamStyle[stream] ?? streamStyle.MANAGEMENT
 
   return (

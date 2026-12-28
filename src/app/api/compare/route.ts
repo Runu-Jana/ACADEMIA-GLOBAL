@@ -23,6 +23,7 @@ export type CompareCourse = {
   level: string
   mode: string
   stream: string
+  thumbnailUrl: string | null
   durationYears: number
   feePerYear: number
   originalFee: number | null
@@ -56,7 +57,7 @@ export async function GET(request: NextRequest) {
     // listings alike. Unlisted/unpublished ones drop out.
     where: listedCourses({ id: { in: ids } }),
     select: {
-      id: true, slug: true, title: true, subtitle: true, level: true, mode: true, stream: true,
+      id: true, slug: true, title: true, subtitle: true, level: true, mode: true, stream: true, thumbnailUrl: true,
       durationYears: true, feePerYear: true, originalFee: true, discountPct: true,
       rating: true, reviews: true, isUgcEntitled: true, hasPlacement: true, hasLiveClass: true,
       examMode: true, skills: true,

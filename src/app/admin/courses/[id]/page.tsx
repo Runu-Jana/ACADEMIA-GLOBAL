@@ -14,9 +14,16 @@ import { asList } from '@/lib/utils'
 export const metadata: Metadata = { title: 'Edit Course' }
 export const dynamic = 'force-dynamic'
 
-export default async function EditCoursePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditCoursePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ photo?: string }>
+}) {
   await requireAdmin()
   const { id } = await params
+  const { photo } = await searchParams
 
   const [course, universities] = await Promise.all([
     prisma.course.findUnique({
@@ -44,6 +51,7 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
         hasPlacement: true,
         hasLiveClass: true,
         featured: true,
+        thumbnailUrl: true,
         university: { select: { name: true } },
         _count: { select: { enrollments: true, materials: true, chunks: true } },
         modules: {
@@ -153,6 +161,8 @@ export default async function EditCoursePage({ params }: { params: Promise<{ id:
           initial={initial}
           courseId={course.id}
           viewSlug={course.slug}
+          photo={course.thumbnailUrl}
+          photoError={photo === 'failed'}
         />
       </div>
     </>

@@ -22,6 +22,7 @@ import { openRazorpayCheckout, CHECKOUT_CANCELLED } from '@/lib/payments/checkou
 export type WizardCourse = {
   id: string
   slug: string
+  thumbnailUrl: string | null
   title: string
   subtitle: string
   level: string
@@ -476,6 +477,7 @@ export function ApplyWizard({
           <CourseThumb
             stream={course.stream}
             title={course.title}
+            photo={course.thumbnailUrl}
             compact
             className="h-20 w-full shrink-0 rounded-xl sm:h-16 sm:w-24"
           />

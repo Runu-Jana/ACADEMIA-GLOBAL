@@ -23,7 +23,7 @@ import type { CourseCardData } from '@/components/course/course-card'
 const cardSelect = {
   id: true, slug: true, title: true, mode: true, stream: true, level: true,
   durationYears: true, feePerYear: true, originalFee: true, discountPct: true,
-  rating: true, reviews: true, isUgcEntitled: true, hasPlacement: true, hasLiveClass: true,
+  rating: true, reviews: true, isUgcEntitled: true, hasPlacement: true, hasLiveClass: true, thumbnailUrl: true,
   universityId: true, featured: true,
   university: { select: { name: true, shortName: true, slug: true } },
 } satisfies Prisma.CourseSelect

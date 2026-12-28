@@ -335,6 +335,7 @@ export default function ComparePage() {
                           <CourseThumb
                             stream={c.stream}
                             title={c.title}
+                            photo={c.thumbnailUrl}
                             className="h-20 rounded-xl"
                             compact
                           />

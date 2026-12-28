@@ -61,7 +61,7 @@ export default async function DashboardPage() {
           id: true,
           slug: true,
           title: true,
-          stream: true,
+          stream: true, thumbnailUrl: true,
           level: true,
           university: { select: { name: true, shortName: true } },
           modules: {
@@ -276,6 +276,7 @@ export default async function DashboardPage() {
                         <CourseThumb
                           stream={e.course.stream}
                           title={e.course.title}
+                          photo={e.course.thumbnailUrl}
                           compact
                           className="h-20 w-full shrink-0 rounded-xl sm:h-16 sm:w-24"
                         />

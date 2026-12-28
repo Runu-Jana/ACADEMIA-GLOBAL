@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Plus, Pencil, ExternalLink } from 'lucide-react'
+import { Plus, Pencil, ExternalLink, ImagePlus } from 'lucide-react'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireAdmin } from '@/lib/auth'
@@ -71,6 +71,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         feePerYear: true,
         durationYears: true,
         featured: true,
+        thumbnailUrl: true,
         university: { select: { name: true, shortName: true } },
         _count: { select: { enrollments: true, modules: true } },
       },
@@ -112,6 +113,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         <TableWrap>
           <DataTable>
             <Thead>
+              <Th>Photo</Th>
               <Th>Course</Th>
               <Th>University</Th>
               <Th>Level</Th>
@@ -123,7 +125,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
             </Thead>
             <Tbody>
               {courses.length === 0 && (
-                <TableEmpty colSpan={8}>
+                <TableEmpty colSpan={9}>
                   No courses match those filters.{' '}
                   <Link href="/admin/courses" className="font-semibold text-primary-600 hover:underline">
                     Reset
@@ -133,6 +135,20 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
 
               {courses.map((c) => (
                 <tr key={c.id} className="transition-colors hover:bg-muted/40">
+                  <Td>
+                    <Link
+                      href={`/admin/courses/${c.id}#photo`}
+                      aria-label={`${c.thumbnailUrl ? 'Change' : 'Add'} photo for ${c.title}`}
+                      className="grid h-10 w-16 place-items-center overflow-hidden rounded-lg border border-dashed border-border text-muted-foreground transition-colors hover:border-primary-300 hover:text-primary-600"
+                    >
+                      {c.thumbnailUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={c.thumbnailUrl} alt="" loading="lazy" className="h-full w-full object-cover" />
+                      ) : (
+                        <ImagePlus aria-hidden className="h-4 w-4" />
+                      )}
+                    </Link>
+                  </Td>
                   <Td className="max-w-[19rem]">
                     <Link href={`/admin/courses/${c.id}`} className="group block min-w-0">
                       <span className="flex items-center gap-1.5">

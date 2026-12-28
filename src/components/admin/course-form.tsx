@@ -9,6 +9,7 @@ import { Checkbox, Field, Input, Textarea } from '@/components/ui/field'
 import { SelectMenu } from '@/components/ui/select-menu'
 import { COURSE_LEVELS, COURSE_MODES, STREAMS } from '@/lib/constants'
 import { slugify } from '@/lib/utils'
+import { CoursePhotoField, type PhotoChange } from './course-photo-field'
 
 export type CourseFormValues = {
   title: string
@@ -63,12 +64,17 @@ export function CourseForm({
   initial,
   courseId,
   viewSlug,
+  photo = null,
+  photoError = false,
 }: {
   universities: { id: string; name: string }[]
   initial?: CourseFormValues
   /** Present ⇒ edit mode (PATCH); absent ⇒ create mode (POST). */
   courseId?: string
   viewSlug?: string
+  photo?: string | null
+  /** The course was just created but its photo didn't upload. */
+  photoError?: boolean
 }) {
   const router = useRouter()
   const editing = Boolean(courseId)
@@ -77,7 +83,10 @@ export function CourseForm({
   // In edit mode the slug is already authored — never silently rewrite it.
   const [slugTouched, setSlugTouched] = React.useState(editing)
   const [saving, setSaving] = React.useState(false)
-  const [error, setError] = React.useState('')
+  const [photoChange, setPhotoChange] = React.useState<PhotoChange>({ kind: 'keep' })
+  const [error, setError] = React.useState(
+    photoError ? 'The course was created, but its photo could not be uploaded. Please add the photo again below.' : '',
+  )
   const [saved, setSaved] = React.useState(false)
 
   function set<K extends keyof CourseFormValues>(key: K, value: CourseFormValues[K]) {
@@ -92,6 +101,25 @@ export function CourseForm({
       slug: slugTouched ? v.slug : slugify(next).slice(0, 120),
     }))
     setSaved(false)
+  }
+
+  /** Sends the photo change, if any. Returns an error message, or null when done. */
+  async function savePhoto(id: string): Promise<string | null> {
+    if (photoChange.kind === 'keep') return null
+    const init: RequestInit = { method: 'DELETE' }
+    if (photoChange.kind === 'new') {
+      init.method = 'POST'
+      init.body = new FormData()
+      init.body.set('file', photoChange.file)
+    }
+    try {
+      const res = await fetch(`/api/admin/courses/${id}/photo`, init)
+      if (res.ok) return null
+      const data = await res.json().catch(() => ({}))
+      return data.error ?? 'The photo could not be saved. Please try again.'
+    } catch {
+      return 'The photo could not be sent. Check your connection and try again.'
+    }
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -119,12 +147,19 @@ export function CourseForm({
         return
       }
 
+      const photoProblem = await savePhoto(data.course.id)
+
       if (editing) {
+        if (photoProblem) {
+          setError(`The course details were saved, but not the photo. ${photoProblem}`)
+          return
+        }
+        setPhotoChange({ kind: 'keep' })
         setSaved(true)
         router.refresh()
       } else {
         // Straight into the editor so modules and lessons can be added next.
-        router.push(`/admin/courses/${data.course.id}`)
+        router.push(`/admin/courses/${data.course.id}${photoProblem ? '?photo=failed' : ''}`)
         router.refresh()
       }
     } catch {
@@ -246,6 +281,14 @@ export function CourseForm({
           </Field>
         </div>
       </section>
+
+      <CoursePhotoField
+        current={photo}
+        change={photoChange}
+        onChange={(c) => { setPhotoChange(c); setSaved(false) }}
+        stream={values.stream}
+        title={values.title}
+      />
 
       {/* ---------------------------------------------------- duration & fee */}
       <section className="card-base p-4 sm:p-5">

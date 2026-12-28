@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 const courseSelect = {
   id: true, slug: true, title: true, mode: true, stream: true, level: true,
   durationYears: true, feePerYear: true, originalFee: true, discountPct: true,
-  rating: true, reviews: true, isUgcEntitled: true, hasPlacement: true, hasLiveClass: true,
+  rating: true, reviews: true, isUgcEntitled: true, hasPlacement: true, hasLiveClass: true, thumbnailUrl: true,
   university: { select: { name: true, shortName: true, slug: true } },
 } as const
 

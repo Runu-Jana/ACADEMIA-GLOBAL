@@ -44,7 +44,7 @@ export default async function MyCoursesPage() {
           id: true,
           slug: true,
           title: true,
-          stream: true,
+          stream: true, thumbnailUrl: true,
           level: true,
           mode: true,
           durationYears: true,
@@ -113,7 +113,7 @@ export default async function MyCoursesPage() {
               <TiltCard className="group h-full" intensity={6} scale={1.012}>
                 <article className="card-base holo-ring holo-ring-hover flex h-full flex-col overflow-hidden hover:shadow-lift">
                   <div className="relative">
-                    <CourseThumb stream={e.course.stream} title={e.course.title} className="h-32" />
+                    <CourseThumb stream={e.course.stream} title={e.course.title} photo={e.course.thumbnailUrl} className="h-32" />
                     <Badge
                       tone={STATUS_TONE[e.status] ?? 'default'}
                       className="absolute left-3 top-3 shadow-sm"
