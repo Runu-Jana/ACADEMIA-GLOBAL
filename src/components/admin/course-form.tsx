@@ -33,6 +33,7 @@ export type CourseFormValues = {
   hasPlacement: boolean
   hasLiveClass: boolean
   featured: boolean
+  adminRating: string
 }
 
 export const EMPTY_COURSE: CourseFormValues = {
@@ -57,6 +58,7 @@ export const EMPTY_COURSE: CourseFormValues = {
   hasPlacement: true,
   hasLiveClass: true,
   featured: false,
+  adminRating: '',
 }
 
 export function CourseForm({
@@ -66,6 +68,7 @@ export function CourseForm({
   viewSlug,
   photo = null,
   photoError = false,
+  studentRating,
 }: {
   universities: { id: string; name: string }[]
   initial?: CourseFormValues
@@ -75,6 +78,7 @@ export function CourseForm({
   photo?: string | null
   /** The course was just created but its photo didn't upload. */
   photoError?: boolean
+  studentRating?: { rating: number; reviews: number }
 }) {
   const router = useRouter()
   const editing = Boolean(courseId)
@@ -337,6 +341,26 @@ export function CourseForm({
               max="100"
               value={values.discountPct}
               onChange={(e) => set('discountPct', e.target.value)}
+            />
+          </Field>
+
+          <Field
+            label="Our rating (1 to 5)"
+            hint={
+              studentRating?.reviews
+                ? `Not shown now: students rate this course ${studentRating.rating.toFixed(1)} (${studentRating.reviews} ${studentRating.reviews === 1 ? 'review' : 'reviews'}).`
+                : 'Shown as “Our rating” until students review the course. Leave blank to show “New”.'
+            }
+            className="sm:col-span-2"
+          >
+            <Input
+              type="number"
+              min="1"
+              max="5"
+              step="0.1"
+              value={values.adminRating}
+              onChange={(e) => set('adminRating', e.target.value)}
+              placeholder="4.5"
             />
           </Field>
 

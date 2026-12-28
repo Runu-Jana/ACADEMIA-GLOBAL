@@ -30,6 +30,7 @@
     "carousel": {
       "label": "Universities",
       "sponsored": "Sponsored",
+      "more": "Learn more",
       "view": "View university",
       "programs": "{count, plural, one {# program} other {# programs}}",
       "prev": "Previous university",

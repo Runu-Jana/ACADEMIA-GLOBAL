@@ -10,6 +10,7 @@ import { courseSchema } from '@/app/api/admin/_lib/course-schema'
  * marketing claims — is theirs to set.
  */
 export const partnerCourseSchema = courseSchema.omit({
+  adminRating: true, // the operator's own rating
   universityId: true,
   featured: true,
   slug: true,

@@ -97,7 +97,7 @@ export default function ComparePage() {
 
   const cheapest = courses.length > 1 ? Math.min(...courses.map((c) => c.feePerYear)) : -1
   const cheapestTotal = courses.length > 1 ? Math.min(...courses.map(totalFeeOf)) : -1
-  const topRated = courses.length > 1 ? Math.max(...courses.map((c) => c.rating)) : -1
+  const topRated = courses.length > 1 ? Math.max(...courses.map((c) => (c.reviews > 0 ? c.rating : 0))) : -1
 
   const rows: { key: string; label: string; render: (c: CompareCourse) => React.ReactNode }[] = [
     {

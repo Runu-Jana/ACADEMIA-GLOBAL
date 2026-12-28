@@ -52,6 +52,9 @@ export default async function EditCoursePage({
         hasLiveClass: true,
         featured: true,
         thumbnailUrl: true,
+        adminRating: true,
+        rating: true,
+        reviews: true,
         university: { select: { name: true } },
         _count: { select: { enrollments: true, materials: true, chunks: true } },
         modules: {
@@ -108,6 +111,7 @@ export default async function EditCoursePage({
     hasPlacement: course.hasPlacement,
     hasLiveClass: course.hasLiveClass,
     featured: course.featured,
+    adminRating: course.adminRating === null ? '' : String(course.adminRating),
   }
 
   const lessonCount = course.modules.reduce((n, m) => n + m.lessons.length, 0)
@@ -162,6 +166,7 @@ export default async function EditCoursePage({
           courseId={course.id}
           viewSlug={course.slug}
           photo={course.thumbnailUrl}
+          studentRating={{ rating: course.rating, reviews: course.reviews }}
           photoError={photo === 'failed'}
         />
       </div>

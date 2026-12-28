@@ -45,7 +45,10 @@ export function Stars({
   )
 }
 
-/** A course's stars, or "New" until a student has reviewed it. */
+/**
+ * A course's stars from student reviews. Before the first review it shows the
+ * admin's rating, labelled as ours so nobody takes it for students' opinion, or "New".
+ */
 export function CourseRating({ rating, reviews, showCount, size, className }: {
   rating: number
   reviews: number
@@ -54,6 +57,15 @@ export function CourseRating({ rating, reviews, showCount, size, className }: {
   className?: string
 }) {
   if (reviews > 0) return <Stars rating={rating} count={showCount ? reviews : undefined} size={size} className={className} />
+  if (rating > 0) {
+    return (
+      <span title="Rated by Shiksha Sarthi. No student reviews yet." className={cn('inline-flex items-center gap-1 whitespace-nowrap', className)}>
+        <Star aria-hidden width={size ?? 13} height={size ?? 13} className="fill-amber-400 text-amber-400" />
+        <span className="text-[13px] font-bold">{rating.toFixed(1)}</span>
+        <span className="text-[11px] font-medium opacity-75">Our rating</span>
+      </span>
+    )
+  }
   return (
     <span title="No student reviews yet" className={cn('inline-flex items-center text-[12px] font-bold text-emerald-700 dark:text-emerald-300', className)}>
       New

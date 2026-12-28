@@ -378,8 +378,10 @@ model Course {
   submittedAt   DateTime?
   submittedById String? // soft ref to the partner user who submitted it
 
-  /// Average and count of the course's Review rows; 0 and 0 until the first one.
-  rating  Float @default(0)
+  /// `reviews` counts the course's Review rows and `rating` is their average.
+  /// With no reviews, `rating` is the admin's own rating (0 when there is none).
+  rating      Float  @default(0)
+  adminRating Float?
   reviews Int   @default(0)
 
   createdAt DateTime @default(now())
@@ -1423,6 +1425,18 @@ model CourseImage {
 
   courseId String @unique
   course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+/// A home page banner added by an admin, shown after the paid positions.
+model HomeBanner {
+  id        String   @id @default(cuid())
+  title     String
+  link      String? // site path or https address for the banner's button
+  image     Bytes // WebP, re-encoded on upload
+  position  Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 /// A partner's own artwork for its sponsored banner. Bytes live in the database

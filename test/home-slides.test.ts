@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterAll } from 'vitest'
 import { prisma } from '@/lib/prisma'
 import { getHomeSlides } from '@/lib/home-slides'
 import { markListingPaid, refundListing } from '@/lib/top-listing'
+import { getHomeBanners, homeBannerSchema, moveHomeBanner } from '@/lib/home-banners'
 import { resetDb, makeScenario } from './setup/db'
 
 beforeEach(resetDb)
@@ -51,5 +52,28 @@ describe('home page carousel', () => {
     expect((await getHomeSlides())[0].bannerUrl).toMatch(/^\/api\/listing-banners\//)
     await prisma.university.update({ where: { id: u.id }, data: { partnerStatus: 'IN_TALKS', listed: false } })
     expect(await names()).toEqual([])
+  })
+
+  it("puts the admin's visible banners after paid places and before automatic ones", async () => {
+    await university('Auto', 5)
+    await buy(await university('Paid', 1), 1)
+    const add = (title: string, position: number, active = true) =>
+      prisma.homeBanner.create({ data: { title, position, active, image: new Uint8Array([1]) } })
+    await add('B', 1)
+    const a = await add('A', 0)
+    await add('Hidden', 2, false)
+    expect(await names()).toEqual(['Paid*', 'A', 'B', 'Auto'])
+    await moveHomeBanner(a.id, 1)
+    await moveHomeBanner(a.id, 1)
+    await moveHomeBanner(a.id, 1) // already last
+    expect((await getHomeBanners()).map((b) => b.title)).toEqual(['B', 'Hidden', 'A'])
+    for (const n of [3, 4, 5]) await add(`C${n}`, n)
+    expect(await names()).toEqual(['Paid*', 'B', 'A', 'C3', 'C4', 'C5'])
+  })
+
+  it('accepts only safe banner links', () => {
+    const ok = (link: string) => homeBannerSchema.safeParse({ title: 'Title', link }).success
+    for (const good of ['', '/courses?q=mba', 'https://example.com/a']) expect(ok(good), good).toBe(true)
+    for (const bad of ['javascript:alert(1)', '//evil.com', '/\\evil.com', 'http://example.com', 'courses', 'https://x']) expect(ok(bad), bad).toBe(false)
   })
 })

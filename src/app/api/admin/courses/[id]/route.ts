@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAdminApi, zodMessage, badRequest, notFound, readJson } from '../../_lib/guard'
+import { lockCourse, syncCourseRating } from '@/lib/course-rating'
 import { courseUpdateSchema } from '../../_lib/course-schema'
 
 export const dynamic = 'force-dynamic'
@@ -63,9 +64,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       ...(data.hasPlacement !== undefined && { hasPlacement: data.hasPlacement }),
       ...(data.hasLiveClass !== undefined && { hasLiveClass: data.hasLiveClass }),
       ...(data.featured !== undefined && { featured: data.featured }),
+      ...(data.adminRating !== undefined && { adminRating: data.adminRating }),
     },
     select: { id: true, slug: true, title: true },
   })
+  if (data.adminRating !== undefined) {
+    await prisma.$transaction(async (tx) => {
+      await lockCourse(tx, id)
+      await syncCourseRating(tx, id)
+    })
+  }
 
   return NextResponse.json({ ok: true, course })
 }

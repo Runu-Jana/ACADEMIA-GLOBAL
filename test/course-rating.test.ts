@@ -2,6 +2,7 @@ import { execSync } from 'node:child_process'
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest'
 import { prisma } from '@/lib/prisma'
 import { syncCourseRating } from '@/lib/course-rating'
+import { partnerCourseSchema } from '@/app/api/partner/_lib/programme-schema'
 import { resetDb, makeScenario } from './setup/db'
 
 vi.mock('@/app/api/admin/_lib/guard', async (real) => ({
@@ -32,6 +33,27 @@ describe('course ratings', () => {
     expect(await shown(c.id)).toEqual({ rating: 4.33, reviews: 3 })
   })
 
+  it("uses the admin's rating only until a student reviews the course", async () => {
+    const { PATCH } = await import('@/app/api/admin/courses/[id]/route')
+    const { platformCourse: c } = await makeScenario()
+    const set = (adminRating: unknown) =>
+      PATCH(new Request('http://x', { method: 'PATCH', body: JSON.stringify({ adminRating }) }), { params: Promise.resolve({ id: c.id }) })
+    expect((await set('4.5')).status).toBe(200)
+    expect(await shown(c.id)).toEqual({ rating: 4.5, reviews: 0 })
+    for (const bad of ['0', '6', 'abc']) expect((await set(bad)).status).toBe(400)
+
+    await review(c.id, 2)
+    await set('5')
+    expect(await shown(c.id)).toEqual({ rating: 2, reviews: 1 })
+    await prisma.review.deleteMany()
+    await set('')
+    expect(await shown(c.id)).toEqual({ rating: 0, reviews: 0 })
+  })
+
+  it('never lets a university set its own rating', () => {
+    expect('adminRating' in partnerCourseSchema.shape).toBe(false)
+  })
+
   it('drops a review from the average when an admin deletes it', async () => {
     const { DELETE } = await import('@/app/api/admin/reviews/[id]/route')
     const { platformCourse: c } = await makeScenario()
@@ -45,12 +67,17 @@ describe('course ratings', () => {
   })
 
   it('replaces invented figures when the site starts, and leaves true ones alone', async () => {
-    const { platformCourse: a, partnerCourse: b } = await makeScenario()
+    const { platformCourse: a, partnerCourse: b, partner } = await makeScenario()
+    const { id: _id, ...copy } = await prisma.course.findUniqueOrThrow({ where: { id: a.id } })
+    const own = await prisma.course.create({
+      data: { ...copy, slug: `${copy.slug}-own`, universityId: partner.id, adminRating: 4.2, highlights: [], skills: [], recruiters: [] },
+    })
     await prisma.course.updateMany({ data: { rating: 4.5, reviews: 9820 } })
     for (const n of [5, 4, 4]) await review(b.id, n)
     const run = () => execSync('npx prisma db execute --schema prisma/schema.prisma --file scripts/sync-course-ratings.sql', { stdio: 'pipe' })
     run()
     expect(await shown(a.id)).toEqual({ rating: 0, reviews: 0 })
     expect(await shown(b.id)).toEqual({ rating: 4.33, reviews: 3 })
+    expect(await shown(own.id)).toEqual({ rating: 4.2, reviews: 0 })
   }, 30_000)
 })

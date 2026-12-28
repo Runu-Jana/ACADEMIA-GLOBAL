@@ -77,7 +77,7 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
         >
           {slides.map((s, i) => (
             <li
-              key={s.slug}
+              key={s.id}
               aria-roledescription="slide"
               aria-label={t('slideOf', { n: i + 1, total: slides.length })}
               inert={i !== index}
@@ -103,7 +103,7 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
         <div className="mt-2 flex items-center justify-center">
           {slides.map((s, i) => (
             <button
-              key={s.slug}
+              key={s.id}
               type="button"
               onClick={() => goTo(i)}
               aria-label={t('goTo', { name: s.name })}
@@ -169,15 +169,15 @@ function Slide({ s, first, scene }: { s: HomeSlide; first: boolean; scene: numbe
         className={cn(
           // Lines up with the page's content column; the side padding clears the arrows.
           'relative mx-auto flex w-full max-w-[1360px] flex-1 flex-col gap-4 p-5 sm:px-16 2xl:px-8',
-          s.bannerUrl ? 'sm:flex-row sm:items-center sm:py-5' : 'justify-center sm:min-h-[340px] sm:items-start sm:py-10 lg:min-h-[400px] 2xl:min-h-[480px]',
+          s.bannerUrl ? 'justify-center sm:flex-row sm:items-center sm:justify-start sm:py-5' : 'justify-center sm:min-h-[340px] sm:items-start sm:py-10 lg:min-h-[400px] 2xl:min-h-[480px]',
         )}
       >
-        <UniversityMark name={s.name} size={52} className="shadow-soft" />
+        {s.kind === 'university' && <UniversityMark name={s.name} size={52} className="shadow-soft" />}
         <div className={cn('min-w-0', s.bannerUrl ? 'sm:flex-1' : 'sm:max-w-[48%]')}>
           <h2 className={cn('text-balance font-display font-extrabold leading-tight', s.bannerUrl ? 'text-lg sm:text-xl' : 'text-2xl sm:text-4xl lg:text-[2.75rem]')}>
             {s.name}
           </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] font-semibold text-white/90">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] font-semibold text-white/90 empty:hidden">
             {s.place && (
               <span className="inline-flex items-center gap-1">
                 <MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" />
@@ -194,13 +194,15 @@ function Slide({ s, first, scene }: { s: HomeSlide; first: boolean; scene: numbe
             {s.rating > 0 && <Stars rating={s.rating} size={12} />}
           </div>
         </div>
-        <Link
-          href={`/universities/${s.slug}`}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-stretch rounded-xl bg-white px-5 text-[13.5px] font-bold text-primary-800 transition-colors hover:bg-white/90 sm:self-auto"
-        >
-          {t('view')}
-          <ArrowRight aria-hidden className="h-4 w-4" />
-        </Link>
+        {s.href && (
+          <Link
+            href={s.href}
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 self-stretch rounded-xl bg-white px-5 text-[13.5px] font-bold text-primary-800 transition-colors hover:bg-white/90 sm:self-auto"
+          >
+            {t(s.kind === 'custom' ? 'more' : 'view')}
+            <ArrowRight aria-hidden className="h-4 w-4" />
+          </Link>
+        )}
       </div>
     </article>
   )

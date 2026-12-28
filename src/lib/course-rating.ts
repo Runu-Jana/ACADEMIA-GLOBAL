@@ -6,13 +6,14 @@ export async function lockCourse(tx: Prisma.TransactionClient, courseId: string)
 }
 
 /**
- * Sets a course's stored rating from its actual reviews. 0 with 0 reviews means
- * "not rated yet". Call it after any review change, in the same transaction.
+ * Sets a course's stored rating: the average of its student reviews, or the
+ * admin's own rating while it has none (0 = not rated). An admin rating never
+ * replaces what students said. Call it after any review or admin rating change.
  */
 export async function syncCourseRating(tx: Prisma.TransactionClient, courseId: string) {
   const { _avg, _count } = await tx.review.aggregate({ where: { courseId }, _avg: { rating: true }, _count: true })
-  await tx.course.updateMany({
-    where: { id: courseId },
-    data: { rating: Math.round((_avg.rating ?? 0) * 100) / 100, reviews: _count },
-  })
+  const course = await tx.course.findUnique({ where: { id: courseId }, select: { adminRating: true } })
+  if (!course) return
+  const rating = _avg.rating === null ? (course.adminRating ?? 0) : Math.round(_avg.rating * 100) / 100
+  await tx.course.update({ where: { id: courseId }, data: { rating, reviews: _count } })
 }

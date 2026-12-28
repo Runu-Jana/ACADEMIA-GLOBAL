@@ -46,6 +46,8 @@ export async function POST(req: Request) {
       hasPlacement: data.hasPlacement,
       hasLiveClass: data.hasLiveClass,
       featured: data.featured,
+      adminRating: data.adminRating,
+      rating: data.adminRating ?? 0,
     },
     select: { id: true, slug: true, title: true },
   })

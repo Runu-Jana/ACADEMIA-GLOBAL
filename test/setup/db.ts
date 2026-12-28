@@ -12,6 +12,7 @@ export async function resetDb() {
   await prisma.order.deleteMany()
   await prisma.enrollment.deleteMany()
   await prisma.course.deleteMany()
+  await prisma.homeBanner.deleteMany()
   await prisma.listingBooking.deleteMany()
   await prisma.listingSlot.deleteMany()
   await prisma.university.deleteMany()

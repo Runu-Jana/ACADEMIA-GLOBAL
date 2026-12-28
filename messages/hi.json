@@ -30,6 +30,7 @@
     "carousel": {
       "label": "विश्वविद्यालय",
       "sponsored": "प्रायोजित",
+      "more": "और जानें",
       "view": "विश्वविद्यालय देखें",
       "programs": "{count, plural, one {# कोर्स} other {# कोर्स}}",
       "prev": "पिछला विश्वविद्यालय",

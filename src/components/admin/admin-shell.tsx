@@ -32,6 +32,7 @@ import {
   LogOut,
   ShieldCheck,
   Bell,
+  Images,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
@@ -123,6 +124,7 @@ const NAV: {
   { href: '/admin/certificates', label: 'Certificates', icon: Award },
   { href: '/admin/partners', label: 'Partner Requests', icon: Inbox },
   { href: '/admin/universities', label: 'Universities', icon: Building2 },
+  { href: '/admin/banners', label: 'Homepage Banners', icon: Images },
   { href: '/admin/top-listings', label: 'Top Listings', icon: Trophy },
   { href: '/admin/directory', label: 'Directory Import', icon: Import, exact: true },
   { href: '/admin/directory/sync', label: 'Catalogue Sync', icon: RefreshCw },

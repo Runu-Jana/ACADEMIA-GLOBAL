@@ -51,6 +51,16 @@ export const courseSchema = z.object({
     .max(10, 'Duration cannot exceed 10 years'),
   feePerYear: z.coerce.number().int().min(0, 'Fee cannot be negative').max(100_000_000),
   originalFee: optionalInt,
+  /** Our own rating, shown until students review the course. Empty = none. */
+  adminRating: z.preprocess(
+    (value) => (value === '' || value === null || value === undefined ? null : value),
+    z.coerce
+      .number({ invalid_type_error: 'Rating must be a number from 1 to 5' })
+      .min(1, 'Rating must be from 1 to 5')
+      .max(5, 'Rating must be from 1 to 5')
+      .transform((n) => Math.round(n * 10) / 10)
+      .nullable(),
+  ),
   discountPct: z.coerce.number().int().min(0).max(100).default(0),
 
   about: z.string().trim().min(10, 'Add a description of at least 10 characters').max(8000),
