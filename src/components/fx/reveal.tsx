@@ -34,6 +34,11 @@ export function Reveal({
   // 'static' = no animation at all (SSR, no-JS, reduced motion, above the fold).
   const [state, setState] = React.useState<'static' | 'hidden' | 'shown'>('static')
 
+  // Read through a ref, not a dependency: filtering a list changes a card's index
+  // and so its delay, and re-running the effect then could strand it hidden.
+  const delayRef = React.useRef(delay)
+  delayRef.current = delay
+
   React.useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -41,7 +46,10 @@ export function Reveal({
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     // Already on screen — show it as-is rather than animating on load.
-    if (el.getBoundingClientRect().top < window.innerHeight) return
+    if (el.getBoundingClientRect().top < window.innerHeight) {
+      setState((s) => (s === 'hidden' ? 'shown' : s))
+      return
+    }
 
     setState('hidden')
 
@@ -58,13 +66,13 @@ export function Reveal({
     )
 
     io.observe(el)
-    const failsafe = setTimeout(() => setState('shown'), FAILSAFE_MS + delay)
+    const failsafe = setTimeout(() => setState('shown'), FAILSAFE_MS + delayRef.current)
 
     return () => {
       io.disconnect()
       clearTimeout(failsafe)
     }
-  }, [once, delay])
+  }, [once])
 
   const animated = state !== 'static'
 
