@@ -2,12 +2,21 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { BannerError } from '@/lib/listing-banner'
-import { homeBannerSchema, MAX_HOME_BANNERS } from '@/lib/home-banners'
+import { getHomeBanners, homeBannerSchema, MAX_HOME_BANNERS } from '@/lib/home-banners'
+import { getHomeSlides } from '@/lib/home-slides'
 import { badRequest, requireAdminApi, zodMessage } from '../_lib/guard'
 import { readImage, tooLarge } from './_lib'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+
+/** The admin's banners, and the slides the home page shows right now. */
+export async function GET() {
+  const { user, response } = await requireAdminApi()
+  if (!user) return response
+  const [banners, slides] = await Promise.all([getHomeBanners(), getHomeSlides()])
+  return NextResponse.json({ banners, slides })
+}
 
 /** Adds a banner at the end of the admin's list. */
 export async function POST(req: Request) {
