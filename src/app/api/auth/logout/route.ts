@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
 import { destroySession } from '@/lib/auth'
 
-export async function POST(req: Request) {
+export async function POST() {
   await destroySession()
   // 303 so the browser follows the redirect with GET after the form POST.
-  return NextResponse.redirect(new URL('/', req.url), { status: 303 })
+  // The path is relative on purpose: behind the hosting proxy req.url is the
+  // container's own address (https://localhost:8080), which no browser can open.
+  return new Response(null, { status: 303, headers: { Location: '/' } })
 }

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertCircle, Eye, EyeOff, Sparkles } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
+import { safeNext } from '@/lib/safe-next'
 
 /**
  * Seeded logins, offered as one-click fill so local work doesn't mean retyping
@@ -27,7 +28,7 @@ const demoAccounts = [
 export function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') || ''
+  const next = safeNext(params.get('next'))
   // Reached from a "Partner Login" link (footer, For Universities page).
   const forPartner = next === '/partner' || next.startsWith('/partner/')
 

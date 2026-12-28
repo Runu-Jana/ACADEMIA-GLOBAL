@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Play, GraduationCap, Clock, BookOpen, Award } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
+import { completedLessonIds } from '@/lib/attempt'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { buttonVariants } from '@/components/ui/button'
@@ -59,11 +60,13 @@ export default async function MyCoursesPage() {
   })
 
   const courseIds = enrollments.map((e) => e.course.id)
-  const progressRows = await prisma.lessonProgress.findMany({
-    where: { userId: user.id, lesson: { module: { courseId: { in: courseIds } } } },
-    select: { lessonId: true },
-  })
-  const done = new Set(progressRows.map((p) => p.lessonId))
+  const done = await completedLessonIds(user.id, courseIds)
+  // The newest enrolment per course is the current attempt; older ones are history.
+  const newest = new Map<string, (typeof enrollments)[number]>()
+  for (const e of enrollments) {
+    const seen = newest.get(e.course.id)
+    if (!seen || e.enrolledAt > seen.enrolledAt) newest.set(e.course.id, e)
+  }
 
   if (!enrollments.length) {
     return (
@@ -97,7 +100,10 @@ export default async function MyCoursesPage() {
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {enrollments.map((e, i) => {
           const lessons = e.course.modules.flatMap((m) => m.lessons)
-          const completed = lessons.filter((l) => done.has(l.id)).length
+          const completed =
+            newest.get(e.course.id) === e
+              ? lessons.filter((l) => done.has(l.id)).length
+              : Math.round((e.progressPct / 100) * lessons.length)
           const hours = Math.round(lessons.reduce((s, l) => s + l.durationMin, 0) / 60)
           const levelLabel = COURSE_LEVELS.find((l) => l.value === e.course.level)?.label ?? e.course.level
           const modeLabel = COURSE_MODES.find((m) => m.value === e.course.mode)?.label ?? e.course.mode

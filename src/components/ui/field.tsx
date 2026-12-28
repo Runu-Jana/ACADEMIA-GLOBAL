@@ -45,6 +45,28 @@ export function Label({
   )
 }
 
+/**
+ * Gives the first text control inside a field an id, so its label can point at
+ * it. Looks inside plain wrappers too (the password box sits in one with its
+ * show/hide button).
+ */
+function linkControl(node: React.ReactNode, id: string): { node: React.ReactNode; id?: string } {
+  if (!React.isValidElement<{ id?: string; children?: React.ReactNode }>(node)) return { node }
+  if (node.type === Input || node.type === Textarea || node.type === Select) {
+    const own = node.props.id ?? id
+    return { node: React.cloneElement(node, { id: own }), id: own }
+  }
+  if (node.type !== 'div') return { node }
+  let found: string | undefined
+  const children = React.Children.map(node.props.children, (child) => {
+    if (found) return child
+    const linked = linkControl(child, id)
+    found = linked.id
+    return linked.node
+  })
+  return found ? { node: React.cloneElement(node, undefined, children), id: found } : { node }
+}
+
 export function Field({
   label,
   required,
@@ -60,10 +82,11 @@ export function Field({
   children: React.ReactNode
   className?: string
 }) {
+  const control = linkControl(children, React.useId())
   return (
     <div className={cn('min-w-0', className)}>
-      {label && <Label required={required}>{label}</Label>}
-      {children}
+      {label && <Label required={required} htmlFor={control.id}>{label}</Label>}
+      {control.node}
       {error ? (
         <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>
       ) : hint ? (

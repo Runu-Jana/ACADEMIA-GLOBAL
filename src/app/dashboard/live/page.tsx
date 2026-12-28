@@ -17,7 +17,7 @@ const EARLY_MS = 15 * 60_000
 function when(d: Date) {
   return d.toLocaleString('en-IN', {
     weekday: 'short', day: 'numeric', month: 'short',
-    hour: 'numeric', minute: '2-digit', hour12: true,
+    hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
   })
 }
 

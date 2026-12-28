@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { AlertCircle, Check, Eye, EyeOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
+import { safeNext } from '@/lib/safe-next'
 import { cn } from '@/lib/utils'
 
 const rules = [
@@ -17,7 +18,7 @@ const rules = [
 export function SignupForm() {
   const router = useRouter()
   const params = useSearchParams()
-  const next = params.get('next') || '/dashboard'
+  const next = safeNext(params.get('next')) || '/dashboard'
 
   const [form, setForm] = React.useState({ name: '', email: '', phone: '', password: '' })
   const [show, setShow] = React.useState(false)

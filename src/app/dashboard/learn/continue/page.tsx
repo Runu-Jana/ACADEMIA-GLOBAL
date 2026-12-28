@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
+import { completedLessonIds } from '@/lib/attempt'
 
 export const metadata = { title: 'My Learning' }
 
@@ -29,10 +30,11 @@ export default async function ContinueLearningPage() {
   const lessons = await prisma.lesson.findMany({
     where: { module: { courseId: enrollment.courseId } },
     orderBy: [{ module: { order: 'asc' } }, { order: 'asc' }],
-    select: { id: true, progress: { where: { userId: user.id }, select: { id: true } } },
+    select: { id: true },
   })
 
-  const next = lessons.find((l) => l.progress.length === 0)
+  const done = await completedLessonIds(user.id, [enrollment.courseId])
+  const next = lessons.find((l) => !done.has(l.id))
   redirect(
     next
       ? `/dashboard/learn/${enrollment.courseId}?lesson=${next.id}`

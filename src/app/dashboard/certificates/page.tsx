@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { headers } from 'next/headers'
 import QRCode from 'qrcode'
 import { Award } from 'lucide-react'
@@ -29,6 +30,7 @@ export default async function CertificatesPage() {
       serial: true,
       grade: true,
       issuedAt: true,
+      revoked: true,
       user: { select: { name: true } },
       course: {
         select: {
@@ -62,6 +64,7 @@ export default async function CertificatesPage() {
         serial: c.serial,
         grade: c.grade,
         issuedAt: c.issuedAt.toISOString(),
+        revoked: c.revoked,
         studentName: c.user.name,
         courseTitle: c.course.title,
         courseLevel: c.course.level,
@@ -98,6 +101,15 @@ export default async function CertificatesPage() {
           sub={`${items.length} certificate${items.length === 1 ? '' : 's'} issued. Print, save as PDF or share the verification link.`}
         />
       </div>
+
+      {!user.dob && (
+        <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-[13px] text-amber-900 print:hidden dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+          Employers verify a certificate with your date of birth, and your profile doesn&rsquo;t have one yet.{' '}
+          <Link href="/dashboard/profile" className="font-bold underline">
+            Add your date of birth
+          </Link>
+        </p>
+      )}
 
       <CertificateList certificates={items} />
     </div>

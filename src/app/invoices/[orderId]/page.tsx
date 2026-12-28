@@ -11,7 +11,7 @@ const inr2 = (rupees: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(rupees)
 
 const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(d)
+  new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(d)
 
 export default async function InvoicePage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params

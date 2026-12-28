@@ -1,5 +1,6 @@
 import { prisma } from './prisma'
 import { notify } from './notifications'
+import { lockEnrolment, reusableEnrolment } from './commission'
 
 /**
  * All-access membership — a fixed-term pass, not an auto-debit subscription.
@@ -92,6 +93,9 @@ export async function markMembershipPaid(membershipId: string, gatewayPaymentId?
 
   // Webhook + verify can both fire for one payment; the second is a no-op.
   if (membership.status === 'ACTIVE' && membership.paidAt) return membership
+  // Razorpay can redeliver an old payment event after a refund; that must not
+  // hand the pass back.
+  if (membership.status === 'REFUNDED') return membership
 
   const plan = getMembershipPlan(membership.planId)
   if (!plan) throw new Error(`Unknown membership plan: ${membership.planId}`)
@@ -106,8 +110,9 @@ export async function markMembershipPaid(membershipId: string, gatewayPaymentId?
   const base = current?.expiresAt && current.expiresAt > now ? current.expiresAt : now
   const expiresAt = addMonths(base, plan.months)
 
-  const updated = await prisma.membership.update({
-    where: { id: membershipId },
+  // Only the call that moves the row out of its unpaid state goes on to notify.
+  const { count } = await prisma.membership.updateMany({
+    where: { id: membershipId, status: membership.status, paidAt: null },
     data: {
       status: 'ACTIVE',
       paidAt: now,
@@ -116,6 +121,8 @@ export async function markMembershipPaid(membershipId: string, gatewayPaymentId?
       gatewayPaymentId: gatewayPaymentId ?? null,
     },
   })
+  const updated = await prisma.membership.findUniqueOrThrow({ where: { id: membershipId } })
+  if (count === 0) return updated
 
   await notify(
     membership.userId,
@@ -137,15 +144,13 @@ export async function markMembershipPaid(membershipId: string, gatewayPaymentId?
  * payment is the money event; this is just the access grant it unlocks.
  */
 export async function grantMembershipEnrolment(userId: string, courseId: string, opts?: { reenroll?: boolean }) {
-  if (!opts?.reenroll) {
-    const existing = await prisma.enrollment.findFirst({
-      where: { userId, courseId },
-      select: { id: true },
-    })
-    if (existing) return
-  }
-
-  await prisma.enrollment.create({ data: { userId, courseId, status: 'ACTIVE' } })
+  const created = await prisma.$transaction(async (tx) => {
+    await lockEnrolment(tx, userId, courseId)
+    if (await reusableEnrolment(tx, userId, courseId, opts?.reenroll)) return false
+    await tx.enrollment.create({ data: { userId, courseId, status: 'ACTIVE' } })
+    return true
+  })
+  if (!created) return
 
   const course = await prisma.course.findUnique({ where: { id: courseId }, select: { title: true } })
   await notify(

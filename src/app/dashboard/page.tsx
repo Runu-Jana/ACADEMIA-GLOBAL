@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
+import { completedLessonIds } from '@/lib/attempt'
 import { Badge } from '@/components/ui/badge'
 import { Progress, ProgressRing } from '@/components/ui/progress'
 import { buttonVariants } from '@/components/ui/button'
@@ -22,16 +23,8 @@ import { cn, formatBytes, formatDate } from '@/lib/utils'
 
 export const metadata = { title: 'Dashboard' }
 
-/** Deterministic "n days from now" used to lay out the indicative timetable. */
-function at(days: number, hour: number, minute = 0) {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  d.setHours(hour, minute, 0, 0)
-  return d
-}
-
 function timeLabel(d: Date) {
-  return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+  return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' })
 }
 
 type UpcomingItem = {
@@ -40,13 +33,14 @@ type UpcomingItem = {
   title: string
   course: string
   href: string
-  when: Date
+  /** Only real, scheduled times. Null for work the student can do any time. */
+  when: Date | null
 }
 
 const UPCOMING_STYLE: Record<UpcomingItem['kind'], { label: string; icon: React.ElementType; tone: string }> = {
   LIVE: { label: 'Live Class', icon: Radio, tone: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/15 dark:text-cyan-300' },
-  TEST: { label: 'Exam', icon: ClipboardList, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
-  ASSIGNMENT: { label: 'Assignment Due', icon: PenSquare, tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300' },
+  TEST: { label: 'Test', icon: ClipboardList, tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/15 dark:text-violet-300' },
+  ASSIGNMENT: { label: 'Assignment', icon: PenSquare, tone: 'bg-orange-50 text-orange-600 dark:bg-orange-500/15 dark:text-orange-300' },
 }
 
 export default async function DashboardPage() {
@@ -56,6 +50,7 @@ export default async function DashboardPage() {
   const enrollments = await prisma.enrollment.findMany({
     where: { userId: user.id },
     orderBy: [{ status: 'asc' }, { enrolledAt: 'desc' }],
+    distinct: ['courseId'], // a re-enrolled course is still one course
     select: {
       id: true,
       status: true,
@@ -88,11 +83,8 @@ export default async function DashboardPage() {
 
   const courseIds = enrollments.map((e) => e.course.id)
 
-  const [progressRows, attempts, recentMaterial, assignments, engagement, recommended] = await Promise.all([
-    prisma.lessonProgress.findMany({
-      where: { userId: user.id, lesson: { module: { courseId: { in: courseIds } } } },
-      select: { lessonId: true },
-    }),
+  const [done, attempts, recentMaterial, assignments, engagement, recommended, liveClasses] = await Promise.all([
+    completedLessonIds(user.id, courseIds),
     prisma.testAttempt.findMany({
       where: { userId: user.id },
       select: { testId: true },
@@ -115,13 +107,18 @@ export default async function DashboardPage() {
     }),
     getEngagement(user.id),
     recommendCourses(user.id),
+    prisma.liveClass.findMany({
+      where: { courseId: { in: courseIds }, status: { in: ['SCHEDULED', 'LIVE'] }, startsAt: { gt: new Date() } },
+      orderBy: { startsAt: 'asc' },
+      take: 3,
+      select: { id: true, title: true, startsAt: true, course: { select: { title: true } } },
+    }),
   ])
 
   const assignmentCount = await prisma.material.count({
     where: { courseId: { in: courseIds }, type: 'ASSIGNMENT' },
   })
 
-  const done = new Set(progressRows.map((p) => p.lessonId))
   const attempted = new Set(attempts.map((a) => a.testId))
 
   const allTests = enrollments.flatMap((e) => e.course.modules.flatMap((m) => m.tests))
@@ -140,30 +137,17 @@ export default async function DashboardPage() {
   })
 
   /* -------------------------------------------------------- upcoming */
-  const upcoming: UpcomingItem[] = []
-  let liveSlot = 1
-  let testSlot = 4
-  let assignmentSlot = 3
+  const upcoming: UpcomingItem[] = liveClasses.map((c) => ({
+    key: `live-${c.id}`,
+    kind: 'LIVE',
+    title: c.title,
+    course: c.course.title,
+    href: '/dashboard/live',
+    when: c.startsAt,
+  }))
 
   for (const e of enrollments) {
     if (e.status === 'COMPLETED') continue
-
-    const liveLessons = e.course.modules
-      .flatMap((m) => m.lessons)
-      .filter((l) => l.type === 'LIVE' && !done.has(l.id))
-      .slice(0, 2)
-
-    for (const l of liveLessons) {
-      upcoming.push({
-        key: `live-${l.id}`,
-        kind: 'LIVE',
-        title: l.title,
-        course: e.course.title,
-        href: `/dashboard/learn/${e.course.id}?lesson=${l.id}`,
-        when: at(liveSlot, 18, 30),
-      })
-      liveSlot += 2
-    }
 
     const nextTest = e.course.modules.flatMap((m) => m.tests).find((t) => !attempted.has(t.id))
     if (nextTest) {
@@ -173,9 +157,8 @@ export default async function DashboardPage() {
         title: nextTest.title,
         course: e.course.title,
         href: `/dashboard/tests/${nextTest.id}`,
-        when: at(testSlot, 11, 0),
+        when: null,
       })
-      testSlot += 3
     }
   }
 
@@ -186,12 +169,11 @@ export default async function DashboardPage() {
       title: a.title,
       course: a.course.title,
       href: '/dashboard/assignments',
-      when: at(assignmentSlot, 23, 59),
+      when: null,
     })
-    assignmentSlot += 4
   }
 
-  upcoming.sort((a, b) => a.when.getTime() - b.when.getTime())
+  // Classes come first, soonest first; the rest has no fixed date.
   const upcomingTop = upcoming.slice(0, 5)
 
   /* ------------------------------------------------------------ empty */
@@ -375,7 +357,7 @@ export default async function DashboardPage() {
                             <p className="line-clamp-1 text-[11px] text-muted-foreground">{item.course}</p>
                             <p className="mt-1 flex items-center gap-1.5 text-[11px] font-semibold text-primary-700 dark:text-primary-300">
                               <CalendarDays className="h-3 w-3" />
-                              {formatDate(item.when)} · {timeLabel(item.when)}
+                              {item.when ? `${formatDate(item.when)} · ${timeLabel(item.when)}` : 'Any time'}
                             </p>
                           </div>
                         </Link>
@@ -383,9 +365,6 @@ export default async function DashboardPage() {
                     )
                   })}
                 </ul>
-                <p className="border-t border-border bg-muted/40 px-3.5 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-                  Indicative schedule generated from your course plan — confirm exact timings with your faculty.
-                </p>
               </div>
             </Reveal>
           ) : (

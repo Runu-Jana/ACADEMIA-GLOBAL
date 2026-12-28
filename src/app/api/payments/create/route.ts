@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
 import { isCourseLive } from '@/lib/visibility'
-import { openOrder, markOrderPaid } from '@/lib/commission'
+import { openOrder, enrolWithoutGateway } from '@/lib/commission'
 import { hasActiveMembership, grantMembershipEnrolment, membershipCoversSource } from '@/lib/membership'
 import { createRazorpayOrder, paymentsConfigured, razorpayKeyId } from '@/lib/payments/razorpay'
 
@@ -79,13 +79,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, enrolled: true, viaMembership: true })
   }
 
-  const order = await openOrder(user.id, courseId, { reenroll: parsed.data.reenroll })
-
   // Free programme — enrol straight away.
   if (course.feePerYear <= 0) {
-    await markOrderPaid(order.id)
+    await enrolWithoutGateway(user.id, courseId, { reenroll: parsed.data.reenroll })
     return NextResponse.json({ ok: true, enrolled: true })
   }
+
+  const order = await openOrder(user.id, courseId, { reenroll: parsed.data.reenroll })
 
   if (!paymentsConfigured()) {
     // No live gateway configured: hand the browser a themed demonstration
@@ -113,8 +113,14 @@ export async function POST(req: Request) {
         receipt: order.id,
         notes: { courseId, userId: user.id },
       })
-      gatewayOrderId = rzp.id
-      await prisma.order.update({ where: { id: order.id }, data: { gatewayOrderId } })
+      // Two tabs can get here together. The first gateway order saved is the one
+      // both must pay against, or a payment would arrive for an order we don't know.
+      await prisma.order.updateMany({
+        where: { id: order.id, gatewayOrderId: null },
+        data: { gatewayOrderId: rzp.id },
+      })
+      const saved = await prisma.order.findUnique({ where: { id: order.id }, select: { gatewayOrderId: true } })
+      gatewayOrderId = saved?.gatewayOrderId ?? rzp.id
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not start payment.'
       return NextResponse.json({ error: message }, { status: 502 })

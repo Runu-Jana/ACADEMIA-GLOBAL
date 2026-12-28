@@ -6,6 +6,7 @@ import { isCourseLive } from '@/lib/visibility'
 import { paymentsConfigured } from '@/lib/payments/razorpay'
 import { ApplyWizard, type WizardCourse } from './apply-wizard'
 import { asList } from '@/lib/utils'
+import { upcomingIntakes } from '@/lib/intakes'
 
 type PageProps = { params: Promise<{ slug: string }> }
 
@@ -115,6 +116,7 @@ export default async function ApplyPage({ params }: PageProps) {
       enrolledCompleted={enrollment?.status === 'COMPLETED'}
       alreadySubmitted={(application?.status ?? 'DRAFT') !== 'DRAFT'}
       paymentsLive={paymentsConfigured()}
+      intakes={upcomingIntakes()}
       initialPersonal={{
         // Step 1 is prefilled from the account, then overridden by any draft.
         fullName: preferSaved(savedPersonal.fullName, user.name),

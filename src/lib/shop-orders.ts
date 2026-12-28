@@ -20,6 +20,9 @@ export async function markShopOrderPaid(
   gatewayPaymentId?: string,
 ): Promise<{ alreadyPaid: boolean }> {
   const result = await prisma.$transaction(async (tx) => {
+    // Reading the status isn't enough on its own: two confirmations can both read
+    // PENDING. The row lock makes the second wait and then see PAID.
+    await tx.$queryRaw`SELECT id FROM "ShopOrder" WHERE id = ${orderId} FOR UPDATE`
     const order = await tx.shopOrder.findUnique({
       where: { id: orderId },
       include: { items: true },
@@ -27,7 +30,13 @@ export async function markShopOrderPaid(
     if (!order) throw new Error(`Shop order ${orderId} not found`)
 
     // Anything past PENDING has already been through here.
-    if (order.status !== 'PENDING') return { alreadyPaid: true, order }
+    if (order.status !== 'PENDING') {
+      // Money for an order we already cancelled: someone has to refund it.
+      if (order.status === 'CANCELLED' && !order.paidAt) {
+        captureError(new Error('Payment received for a cancelled shop order'), { scope: 'shop/paid-cancelled', orderId })
+      }
+      return { alreadyPaid: true, order }
+    }
 
     for (const item of order.items) {
       if (!item.productId) continue
@@ -95,6 +104,7 @@ export async function refundShopOrder(
   status: 'REFUNDED' | 'CANCELLED' = 'REFUNDED',
 ): Promise<{ alreadyClosed: boolean }> {
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "ShopOrder" WHERE id = ${orderId} FOR UPDATE`
     const order = await tx.shopOrder.findUnique({
       where: { id: orderId },
       include: { items: true },

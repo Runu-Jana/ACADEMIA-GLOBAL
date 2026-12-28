@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { createSession, verifyPassword } from '@/lib/auth'
 import type { Role } from '@/lib/session'
-import { enforceRateLimit, MINUTE } from '@/lib/rate-limit'
+import { clientIp, enforceRateLimit, MINUTE } from '@/lib/rate-limit'
 
 const schema = z.object({
   email: z.string().trim().toLowerCase().email('Enter a valid email address'),
@@ -11,8 +11,9 @@ const schema = z.object({
 })
 
 export async function POST(req: Request) {
-  // Blunt the brute-force / credential-stuffing surface.
-  const limited = enforceRateLimit(req, 'login', 10, 10 * MINUTE)
+  // Blunt credential stuffing from one address. Generous, because a whole campus
+  // or mobile network can share one IP; guessing at an account is capped below.
+  const limited = enforceRateLimit(req, 'login', 100, 10 * MINUTE)
   if (limited) return limited
 
   let body: unknown
@@ -31,6 +32,14 @@ export async function POST(req: Request) {
   }
 
   const { email, password } = parsed.data
+
+  // Password guessing: tight per account from one address, and a wider cap per
+  // account so spreading guesses over many addresses doesn't help either.
+  const guessing =
+    enforceRateLimit(req, 'login-account', 10, 10 * MINUTE, `${clientIp(req)}:${email}`) ??
+    enforceRateLimit(req, 'login-account-any', 50, 10 * MINUTE, email)
+  if (guessing) return guessing
+
   const user = await prisma.user.findUnique({ where: { email } })
 
   // Same message for unknown-email and wrong-password so the endpoint can't be

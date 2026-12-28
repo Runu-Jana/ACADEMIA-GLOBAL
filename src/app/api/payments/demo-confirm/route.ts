@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
 import { isCourseLive } from '@/lib/visibility'
-import { openOrder, markOrderPaid } from '@/lib/commission'
+import { enrolWithoutGateway } from '@/lib/commission'
 import { paymentsConfigured } from '@/lib/payments/razorpay'
 
 export const dynamic = 'force-dynamic'
@@ -71,7 +71,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, enrolled: true, already: true })
   }
 
-  const order = await openOrder(user.id, courseId, { reenroll: parsed.data.reenroll })
-  await markOrderPaid(order.id, 'demo_payment')
-  return NextResponse.json({ ok: true, enrolled: true, demo: true, orderId: order.id })
+  const { order } = await enrolWithoutGateway(user.id, courseId, {
+    reenroll: parsed.data.reenroll,
+    reference: 'demo_payment',
+  })
+  return NextResponse.json({ ok: true, enrolled: true, demo: true, orderId: order?.id ?? null })
 }

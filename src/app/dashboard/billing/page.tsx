@@ -10,7 +10,7 @@ export const metadata = { title: 'Payments & invoices' }
 export const dynamic = 'force-dynamic'
 
 const fmtDate = (d: Date) =>
-  new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }).format(d)
+  new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(d)
 
 const STATUS_STYLE: Record<string, string> = {
   PAID: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',

@@ -22,11 +22,32 @@ export function formatCount(n: number) {
   return String(n)
 }
 
+/** True for a real calendar date (YYYY-MM-DD), 1900 or later, that isn't in the future. */
+export function isPastDate(value: string) {
+  const d = new Date(`${value}T00:00:00Z`)
+  if (d.getTime() < Date.UTC(1900, 0, 1)) return false
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value && d.getTime() <= Date.now()
+}
+
+/** Dates are shown in Indian time; the server's own clock runs on UTC. */
+export const IST = 'Asia/Kolkata'
+
+/**
+ * Reads a date-time typed into a form ("2026-12-30T18:00"). The browser sends no
+ * time zone and the server runs on UTC, so without this a 6 PM class would open
+ * at 11:30 PM Indian time. A value that states its own zone is kept as is.
+ */
+export function parseIST(value: string) {
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/i.test(value)
+  return new Date(!hasZone && value.includes('T') ? `${value}+05:30` : value)
+}
+
 export function formatDate(date: Date | string) {
   return new Date(date).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: IST,
   })
 }
 

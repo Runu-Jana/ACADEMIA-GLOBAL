@@ -16,7 +16,7 @@ export async function loadStudentContext(
       select: { course: { select: { title: true, stream: true } } },
     }),
     prisma.certificate.findMany({
-      where: { userId },
+      where: { userId, revoked: false },
       orderBy: { issuedAt: 'desc' },
       select: { course: { select: { title: true } } },
     }),

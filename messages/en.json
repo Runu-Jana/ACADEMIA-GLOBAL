@@ -1319,10 +1319,10 @@
     "emiLabel": "I'd like to pay in monthly instalments",
     "emiSub": "Approximately {emi}/month for 12 months at 0% interest, subject to approval.",
     "intake": {
-      "jan": "January 2026",
-      "apr": "April 2026",
-      "jul": "July 2026",
-      "oct": "October 2026"
+      "jan": "January",
+      "apr": "April",
+      "jul": "July",
+      "oct": "October"
     },
     "s4sub": "Check your details, then confirm your enrolment.",
     "reviewPersonal": "Personal details",
@@ -1392,6 +1392,7 @@
     "myDashboard": "My Dashboard",
     "viewInvoice": "Download invoice",
     "err": {
+      "locked": "Your application is already with the admissions team, so its details can't be changed here. Contact support if something is wrong.",
       "name": "Please enter your full name.",
       "email": "Enter a valid email address.",
       "mobile": "Enter a valid mobile number.",

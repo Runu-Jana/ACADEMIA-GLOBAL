@@ -12,6 +12,8 @@ export type CertificateItem = {
   serial: string
   grade: string
   issuedAt: string
+  /** Withdrawn by the issuer; public verification fails. */
+  revoked: boolean
   studentName: string
   courseTitle: string
   courseLevel: string
@@ -159,10 +161,16 @@ function CertificateCard({
 
       {/* --------------------------------------------------------- actions */}
       <div className="mt-3 flex flex-wrap gap-2.5 print:hidden">
-        <Button variant="outline" size="sm" onClick={onPrint}>
-          <Printer className="h-3.5 w-3.5" />
-          Print / Save PDF
-        </Button>
+        {c.revoked ? (
+          <p role="status" className="self-center text-[12.5px] font-bold text-red-600 dark:text-red-400">
+            This certificate has been revoked and is no longer valid. Contact support for help.
+          </p>
+        ) : (
+          <Button variant="outline" size="sm" onClick={onPrint}>
+            <Printer className="h-3.5 w-3.5" />
+            Print / Save PDF
+          </Button>
+        )}
         <Link
           href={`/verify?serial=${encodeURIComponent(c.serial)}`}
           className={buttonVariants({ variant: 'holo', size: 'sm' })}

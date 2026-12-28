@@ -32,6 +32,7 @@ type Result = {
   passMarks: number
   passed: boolean
   review: ReviewRow[]
+  certificate: { serial: string } | null
 }
 
 function clock(total: number) {
@@ -81,6 +82,9 @@ export function TestRunner({
   const [result, setResult] = React.useState<Result | null>(null)
 
   const submittedRef = React.useRef(false)
+  // Counting ticks loses time when the tab is in the background, where browsers
+  // slow timers down, so the clock is measured against a fixed end time.
+  const deadlineRef = React.useRef(0)
   const answeredCount = Object.keys(answers).length
   const current = questions[index]
 
@@ -88,7 +92,7 @@ export function TestRunner({
   React.useEffect(() => {
     if (phase !== 'taking') return
     const id = window.setInterval(() => {
-      setSecondsLeft((s) => (s <= 1 ? 0 : s - 1))
+      setSecondsLeft(Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000)))
     }, 1000)
     return () => window.clearInterval(id)
   }, [phase])
@@ -117,6 +121,7 @@ export function TestRunner({
           passMarks: data.passMarks,
           passed: data.passed,
           review: data.review ?? [],
+          certificate: data.certificate ?? null,
         })
         setPhase('result')
         router.refresh()
@@ -157,6 +162,7 @@ export function TestRunner({
     submittedRef.current = false
     setAnswers({})
     setIndex(0)
+    deadlineRef.current = Date.now() + durationMin * 60_000
     setSecondsLeft(durationMin * 60)
     setResult(null)
     setError('')
@@ -267,9 +273,14 @@ export function TestRunner({
               </h2>
               <p className="mt-1 text-[13px] text-muted-foreground">
                 {result.passed
-                  ? `Comfortably above the pass mark of ${result.passMarks}. Well played.`
+                  ? `The pass mark is ${result.passMarks}. Well played.`
                   : `You need ${result.passMarks} to clear this test. Review the answers below and try again.`}
               </p>
+              {result.certificate && (
+                <Link href="/dashboard/certificates" className="mt-2 inline-block text-[13px] font-bold text-primary-600 underline">
+                  Course complete. View your certificate
+                </Link>
+              )}
             </div>
           </div>
 

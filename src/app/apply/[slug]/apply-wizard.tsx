@@ -16,6 +16,7 @@ import { DatePicker } from '@/components/ui/date-picker'
 import { PaymentSheet } from '@/components/apply/payment-sheet'
 import { CourseThumb, UniversityMark } from '@/components/course/course-thumb'
 import { cn, formatINR } from '@/lib/utils'
+import { parseIntake, type Intake } from '@/lib/intakes'
 import { openRazorpayCheckout, CHECKOUT_CANCELLED } from '@/lib/payments/checkout'
 
 export type WizardCourse = {
@@ -87,13 +88,6 @@ const GENDERS = [
   { value: 'Prefer not to say', key: 'na' },
 ] as const
 
-const INTAKES = [
-  { value: 'January 2026', key: 'jan' },
-  { value: 'April 2026', key: 'apr' },
-  { value: 'July 2026', key: 'jul' },
-  { value: 'October 2026', key: 'oct' },
-] as const
-
 export function ApplyWizard({
   course,
   initialStep,
@@ -104,6 +98,7 @@ export function ApplyWizard({
   enrolledCompleted = false,
   alreadySubmitted,
   paymentsLive,
+  intakes,
 }: {
   course: WizardCourse
   initialStep: number
@@ -116,6 +111,8 @@ export function ApplyWizard({
   alreadySubmitted: boolean
   /** Whether a real payment gateway is configured; drives copy and CTA. */
   paymentsLive: boolean
+  /** Intakes still ahead of us, worked out on the server. */
+  intakes: Intake[]
 }) {
   const router = useRouter()
   const t = useTranslations('apply')
@@ -156,7 +153,8 @@ export function ApplyWizard({
   })
 
   const [program, setProgram] = React.useState<Program>({
-    intake: initialProgram.intake ?? INTAKES[0].value,
+    // A draft saved for an intake that has since passed moves to the next one.
+    intake: intakes.some((i) => i.value === initialProgram.intake) ? initialProgram.intake! : intakes[0].value,
     specialisation: initialProgram.specialisation ?? (course.skills[0] ?? 'Core specialisation'),
     emi: initialProgram.emi ?? false,
   })
@@ -175,7 +173,10 @@ export function ApplyWizard({
   // Selects persist English values; these map a stored value back to its label.
   const genderLabel = (v: string) => GENDERS.find((x) => x.value === v) ? t(`gen.${GENDERS.find((x) => x.value === v)!.key}`) : v
   const qualLabel = (v: string) => QUALIFICATIONS.find((x) => x.value === v) ? t(`qual.${QUALIFICATIONS.find((x) => x.value === v)!.key}`) : v
-  const intakeLabel = (v: string) => INTAKES.find((x) => x.value === v) ? t(`intake.${INTAKES.find((x) => x.value === v)!.key}`) : v
+  const intakeLabel = (v: string) => {
+    const i = parseIntake(v)
+    return i ? `${t(`intake.${i.key}`)} ${i.year}` : v
+  }
 
   const setP =
     (key: keyof Personal) =>
@@ -238,12 +239,19 @@ export function ApplyWizard({
         body: JSON.stringify({
           courseId: course.id,
           step: nextStep,
+          reenroll,
           personal,
           education: { ...education, program },
         }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error ?? t('err.save'))
+      if (data.locked) {
+        // Already with the admissions team: say so rather than dropping the edit.
+        setStep(4)
+        setError(t('err.locked'))
+        return
+      }
 
       setStep(nextStep)
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -271,6 +279,7 @@ export function ApplyWizard({
           courseId: course.id,
           step: 4,
           submit: true,
+          reenroll,
           personal,
           education: { ...education, program },
         }),
@@ -655,7 +664,7 @@ export function ApplyWizard({
                   onChange={setProgramV('intake')}
                   buttonClassName="h-11"
                   aria-label={t('preferredIntake')}
-                  options={INTAKES.map((i) => ({ value: i.value, label: t(`intake.${i.key}`) }))}
+                  options={intakes.map((i) => ({ value: i.value, label: intakeLabel(i.value) }))}
                 />
               </Field>
 

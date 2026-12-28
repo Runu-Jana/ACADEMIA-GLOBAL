@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { isCourseLive } from '@/lib/visibility'
+import { isPastDate } from '@/lib/utils'
 
 /* -------------------------------------------------------------------------- */
 /* Drafts are saved after every step, so each field is optional while the       */
@@ -49,6 +50,8 @@ const schema = z.object({
   personal: personalSchema.optional(),
   education: educationSchema.optional(),
   submit: z.boolean().optional(),
+  /** A new attempt at a course the student already holds, reviewed afresh. */
+  reenroll: z.boolean().optional(),
 })
 
 /** Everything that must be present before an application can be submitted. */
@@ -60,6 +63,33 @@ const requiredOnSubmit: { key: string; from: 'personal' | 'education'; label: st
   { key: 'institute', from: 'education', label: 'School / college name' },
   { key: 'yearOfPassing', from: 'education', label: 'Year of passing' },
 ]
+
+const LOCKED_STATUSES = ['UNDER_REVIEW', 'APPROVED']
+
+/**
+ * Copies application answers into empty profile fields. The date of birth is the
+ * one that matters: certificates are verified against it, so without it an
+ * employer checking a real certificate is told it doesn't exist.
+ */
+async function fillProfileGaps(userId: string, personal: Record<string, unknown>) {
+  const text = (key: string) => {
+    const v = personal[key]
+    return typeof v === 'string' && v.trim() ? v.trim() : undefined
+  }
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { dob: true, gender: true, city: true, state: true },
+  })
+  if (!user) return
+  const dob = text('dob')
+  const data = {
+    ...(!user.dob && dob && isPastDate(dob) ? { dob } : {}),
+    ...(!user.gender && text('gender') ? { gender: text('gender') } : {}),
+    ...(!user.city && text('city') ? { city: text('city') } : {}),
+    ...(!user.state && text('state') ? { state: text('state') } : {}),
+  }
+  if (Object.keys(data).length) await prisma.user.update({ where: { id: userId }, data })
+}
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -94,7 +124,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const { courseId, step, personal, education, submit } = parsed.data
+  const { courseId, step, personal, education, submit, reenroll } = parsed.data
   const userId = session.userId
 
   const course = await prisma.course.findUnique({
@@ -115,8 +145,24 @@ export async function POST(req: Request) {
 
   const existing = await prisma.application.findUnique({
     where: { userId_courseId: { userId, courseId } },
-    select: { id: true, personal: true, education: true, step: true, status: true },
+    select: { id: true, personal: true, education: true, step: true, status: true, updatedAt: true },
   })
+
+  // Once an operator has picked an application up, the student can't rewrite what
+  // was reviewed or send it back to the start. Reported as success with `locked`
+  // so an approved student can still walk through to payment.
+  if (existing && LOCKED_STATUSES.includes(existing.status)) {
+    const newAttempt =
+      reenroll && (await prisma.enrollment.count({ where: { userId, courseId } })) > 0
+    if (!newAttempt) {
+      return NextResponse.json({
+        ok: true,
+        locked: true,
+        application: { id: existing.id, step: existing.step, status: existing.status, updatedAt: existing.updatedAt },
+        courseSlug: course.slug,
+      })
+    }
+  }
 
   // Merge over the saved draft so a step that only sends its own slice of the
   // form never wipes the answers captured on an earlier step.
@@ -159,6 +205,8 @@ export async function POST(req: Request) {
     },
     select: { id: true, step: true, status: true, updatedAt: true },
   })
+
+  if (submit) await fillProfileGaps(userId, mergedPersonal)
 
   return NextResponse.json({ ok: true, application, courseSlug: course.slug })
 }

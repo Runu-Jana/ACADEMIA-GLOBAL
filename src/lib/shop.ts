@@ -155,9 +155,10 @@ export const PRICE_BUCKETS = [
  */
 export function makeOrderNumber(): string {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no I/O/0/1 — misread aloud
-  let out = ''
-  for (let i = 0; i < 6; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)]
-  return `SS-${out}`
+  // The reference opens the order page (name and address) without a login, so it
+  // has to be unguessable: 10 characters from a secure random source.
+  const bytes = crypto.getRandomValues(new Uint8Array(10))
+  return `SS-${Array.from(bytes, (b) => alphabet[b % alphabet.length]).join('')}`
 }
 
 /**

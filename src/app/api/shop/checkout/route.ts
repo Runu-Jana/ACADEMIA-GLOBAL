@@ -6,6 +6,7 @@ import { enforceRateLimit, MINUTE } from '@/lib/rate-limit'
 import { createRazorpayOrder, paymentsConfigured, razorpayKeyId } from '@/lib/payments/razorpay'
 import { priceCart } from '@/lib/shop-pricing'
 import { validateCoupon } from '@/lib/promotions'
+import { markShopOrderPaid } from '@/lib/shop-orders'
 import { makeOrderNumber, PINCODE_RE, PHONE_RE, INDIAN_STATES } from '@/lib/shop'
 import { captureError } from '@/lib/observability'
 
@@ -93,6 +94,7 @@ export async function POST(req: Request) {
       subtotal: priced.subtotal,
       scope: 'SHOP',
       userId: user?.id ?? null,
+      email: address.email,
     })
     if (!result.ok) {
       return NextResponse.json(
@@ -136,6 +138,13 @@ export async function POST(req: Request) {
       },
     },
   })
+
+  // A coupon can cover the whole order. There is nothing to charge, and the
+  // gateway refuses a ₹0 payment, so the order is complete here.
+  if (order.total <= 0) {
+    await markShopOrderPaid(order.id, 'coupon_full_discount')
+    return NextResponse.json({ ok: true, paid: true, orderId: order.id, orderNumber: order.orderNumber, amount: 0 })
+  }
 
   if (!paymentsConfigured()) {
     // Dev convenience so the whole flow stays testable before real keys exist.

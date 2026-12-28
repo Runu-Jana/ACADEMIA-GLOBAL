@@ -45,11 +45,17 @@ export function rateLimit(key: string, limit: number, windowMs: number): RateLim
   return { ok: true, remaining: limit - bucket.count, retryAfter: 0 }
 }
 
-/** Best-effort client IP from proxy headers, for keying anonymous limits. */
+/**
+ * Best-effort client IP from proxy headers, for keying anonymous limits.
+ *
+ * X-Real-IP first: the hosting proxy (Railway) sets it itself, whereas a caller
+ * can put anything at the front of X-Forwarded-For and so dodge every limit.
+ */
 export function clientIp(req: Request): string {
+  const real = req.headers.get('x-real-ip')?.trim()
+  if (real) return real
   const xff = req.headers.get('x-forwarded-for')
-  if (xff) return xff.split(',')[0]!.trim()
-  return req.headers.get('x-real-ip') || 'unknown'
+  return xff ? xff.split(',')[0]!.trim() : 'unknown'
 }
 
 /**

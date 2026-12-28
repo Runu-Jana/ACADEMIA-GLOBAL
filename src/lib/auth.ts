@@ -1,9 +1,10 @@
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import bcrypt from 'bcryptjs'
 import { prisma } from './prisma'
 import { SESSION_COOKIE, SESSION_MAX_AGE } from './constants'
-import { signSessionToken, verifySessionToken, type SessionPayload } from './session'
+import { signSessionToken, verifySessionToken, type Role, type SessionPayload } from './session'
 
 export type { SessionPayload }
 
@@ -32,12 +33,41 @@ export async function destroySession() {
   store.delete(SESSION_COOKIE)
 }
 
-export async function getSession(): Promise<SessionPayload | null> {
+/**
+ * The signed-in session, checked against the database as well as the signature.
+ *
+ * A signed cookie stays valid for its whole lifetime, so on its own it would
+ * keep working after the account is deleted, its role changes, or the password
+ * is reset (which people do precisely to lock someone else out).
+ */
+export const getSession = cache(async (): Promise<SessionPayload | null> => {
   const store = await cookies()
   const token = store.get(SESSION_COOKIE)?.value
   if (!token) return null
-  return verifySessionToken(token)
-}
+  const session = await verifySessionToken(token)
+  if (!session) return null
+
+  const user = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: {
+      role: true,
+      name: true,
+      email: true,
+      passwordResetTokens: {
+        where: { usedAt: { not: null } },
+        orderBy: { usedAt: 'desc' },
+        take: 1,
+        select: { usedAt: true },
+      },
+    },
+  })
+  if (!user) return null
+
+  const resetAt = user.passwordResetTokens[0]?.usedAt
+  if (resetAt && (session.issuedAt ?? 0) < Math.floor(resetAt.getTime() / 1000)) return null
+
+  return { ...session, role: user.role as Role, name: user.name, email: user.email }
+})
 
 /** Full user record for the signed-in session, or null. */
 export async function getCurrentUser() {

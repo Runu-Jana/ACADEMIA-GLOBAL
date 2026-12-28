@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { createSession, hashPassword } from '@/lib/auth'
@@ -56,32 +57,49 @@ export async function POST(req: Request) {
     )
   }
 
-  const user = await prisma.user.create({
-    data: {
-      name: contactName,
-      email,
-      phone: phone || null,
-      passwordHash: await hashPassword(password),
-      role: 'PARTNER',
-      // No university yet — that's what approval grants.
-      universityId: null,
-    },
-    select: { id: true, name: true, email: true, role: true },
-  })
-
-  await prisma.partnerApplication.create({
-    data: {
-      universityName,
-      contactName,
-      contactEmail: email,
-      contactPhone: phone || null,
-      website: website || null,
-      city: city || null,
-      state: state || null,
-      message: message || null,
-      userId: user.id,
-    },
-  })
+  // Login and lead are created together: a login without its lead could never be
+  // approved, and the email would be taken when the applicant tried again.
+  const passwordHash = await hashPassword(password)
+  let user: { id: string; name: string; email: string }
+  try {
+    user = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        data: {
+          name: contactName,
+          email,
+          phone: phone || null,
+          passwordHash,
+          role: 'PARTNER',
+          // No university yet — that's what approval grants.
+          universityId: null,
+        },
+        select: { id: true, name: true, email: true },
+      })
+      await tx.partnerApplication.create({
+        data: {
+          universityName,
+          contactName,
+          contactEmail: email,
+          contactPhone: phone || null,
+          website: website || null,
+          city: city || null,
+          state: state || null,
+          message: message || null,
+          userId: created.id,
+        },
+      })
+      return created
+    })
+  } catch (err) {
+    // Two submits at once both pass the check above; the second lands here.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      return NextResponse.json(
+        { error: 'An account with this email already exists. Sign in instead.' },
+        { status: 409 },
+      )
+    }
+    throw err
+  }
 
   // Sign them straight in so they land in the portal's "under review" state.
   await createSession({ userId: user.id, role: 'PARTNER', name: user.name, email: user.email })

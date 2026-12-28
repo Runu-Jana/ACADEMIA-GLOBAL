@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
@@ -53,18 +54,21 @@ export async function POST(req: Request) {
     )
   }
 
-  const prev = await prisma.review.findUnique({
-    where: { userId_courseId: { userId: user.id, courseId } },
-    select: { rating: true },
+  const prev = await prisma.$transaction(async (tx) => {
+    // One review at a time per course, so simultaneous reviews all get counted.
+    await tx.$queryRaw`SELECT id FROM "Course" WHERE id = ${courseId} FOR UPDATE`
+    const prev = await tx.review.findUnique({
+      where: { userId_courseId: { userId: user.id, courseId } },
+      select: { rating: true },
+    })
+    await tx.review.upsert({
+      where: { userId_courseId: { userId: user.id, courseId } },
+      create: { userId: user.id, courseId, rating, body },
+      update: { rating, body },
+    })
+    await recomputeCourseRating(tx, courseId, prev ? { replace: prev.rating, with: rating } : { add: rating })
+    return prev
   })
-
-  await prisma.review.upsert({
-    where: { userId_courseId: { userId: user.id, courseId } },
-    create: { userId: user.id, courseId, rating, body },
-    update: { rating, body },
-  })
-
-  await recomputeCourseRating(courseId, prev ? { replace: prev.rating, with: rating } : { add: rating })
 
   return NextResponse.json({ ok: true, edited: Boolean(prev) })
 }
@@ -77,17 +81,16 @@ export async function DELETE(req: Request) {
   const courseId = new URL(req.url).searchParams.get('courseId') ?? ''
   if (!courseId) return NextResponse.json({ error: 'Missing course.' }, { status: 400 })
 
-  const existing = await prisma.review.findUnique({
-    where: { userId_courseId: { userId: user.id, courseId } },
-    select: { rating: true },
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Course" WHERE id = ${courseId} FOR UPDATE`
+    const existing = await tx.review.findUnique({
+      where: { userId_courseId: { userId: user.id, courseId } },
+      select: { rating: true },
+    })
+    if (!existing) return
+    await tx.review.delete({ where: { userId_courseId: { userId: user.id, courseId } } })
+    await recomputeCourseRating(tx, courseId, { remove: existing.rating })
   })
-  if (!existing) return NextResponse.json({ ok: true })
-
-  await prisma.review.delete({
-    where: { userId_courseId: { userId: user.id, courseId } },
-  })
-
-  await recomputeCourseRating(courseId, { remove: existing.rating })
 
   return NextResponse.json({ ok: true })
 }
@@ -98,8 +101,8 @@ type RatingChange =
   | { replace: number; with: number }
 
 /** Shift the stored running mean/count by a single review's change. */
-async function recomputeCourseRating(courseId: string, change: RatingChange) {
-  const course = await prisma.course.findUnique({
+async function recomputeCourseRating(tx: Prisma.TransactionClient, courseId: string, change: RatingChange) {
+  const course = await tx.course.findUnique({
     where: { id: courseId },
     select: { rating: true, reviews: true },
   })
@@ -120,7 +123,7 @@ async function recomputeCourseRating(courseId: string, change: RatingChange) {
   }
 
   const rating = count > 0 ? Math.round((newSum / count) * 100) / 100 : 0
-  await prisma.course.update({
+  await tx.course.update({
     where: { id: courseId },
     data: { rating, reviews: count },
   })

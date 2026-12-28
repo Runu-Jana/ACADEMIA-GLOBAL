@@ -2,6 +2,9 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
+import { attemptStart } from '@/lib/attempt'
+import { issueCertificateIfEarned } from '@/lib/certificates'
+import { requiredMarks } from '@/lib/test-marks'
 import {
   CoursePlayer,
   type PlayerMaterial,
@@ -40,6 +43,7 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
   })
   if (!enrollment) notFound()
 
+  const since = await attemptStart(user.id, courseId)
   const [course, progressRows, watchRows, materials, attempts] = await Promise.all([
     prisma.course.findUnique({
       where: { id: courseId },
@@ -79,7 +83,7 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
                 totalMarks: true,
                 passMarks: true,
                 durationMin: true,
-                _count: { select: { questions: true } },
+                questions: { select: { marks: true } },
               },
             },
           },
@@ -87,7 +91,7 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
       },
     }),
     prisma.lessonProgress.findMany({
-      where: { userId: user.id, lesson: { module: { courseId } } },
+      where: { userId: user.id, lesson: { module: { courseId } }, ...(since ? { completedAt: { gte: since } } : {}) },
       select: { lessonId: true },
     }),
     prisma.lessonWatch.findMany({
@@ -109,7 +113,7 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
       },
     }),
     prisma.testAttempt.findMany({
-      where: { userId: user.id, test: { module: { courseId } } },
+      where: { userId: user.id, test: { module: { courseId } }, ...(since ? { submittedAt: { gte: since } } : {}) },
       select: { testId: true, score: true, totalMarks: true, passed: true },
     }),
   ])
@@ -134,14 +138,15 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
         (top, a) => (!top || a.score > top.score ? a : top),
         null,
       )
+      const marks = t.questions.reduce((n, q) => n + q.marks, 0)
       return {
         id: t.id,
         title: t.title,
         type: t.type,
-        totalMarks: t.totalMarks,
-        passMarks: t.passMarks,
+        totalMarks: marks || t.totalMarks,
+        passMarks: requiredMarks(t, marks),
         durationMin: t.durationMin,
-        questionCount: t._count.questions,
+        questionCount: t.questions.length,
         moduleTitle: m.title,
         attempts: mine.length,
         bestScore: best?.score ?? null,
@@ -163,11 +168,18 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
   // All lessons finished, but a course test is still unpassed and no certificate
   // has issued → the player nudges the learner to their assessments.
   const totalLessons = course.modules.reduce((n, m) => n + m.lessons.length, 0)
-  const initialAssessmentPending =
-    totalLessons > 0 &&
-    progressRows.length >= totalLessons &&
-    !testProps.every((t) => t.passed) &&
-    !enrollment.certificate
+  const lessonsDone = totalLessons > 0 && progressRows.length >= totalLessons
+  const testsPassed = testProps.every((t) => t.passed || t.questionCount === 0)
+  const initialAssessmentPending = lessonsDone && !testsPassed && !enrollment.certificate
+
+  // Catches students who had already met every requirement but were never issued
+  // their certificate (it used to be issued only when a lesson was ticked last).
+  const serial =
+    enrollment.certificate?.serial ??
+    (lessonsDone && testsPassed
+      ? (await issueCertificateIfEarned(user.id, courseId)).certificate?.serial
+      : null) ??
+    null
 
   return (
     <CoursePlayer
@@ -188,7 +200,7 @@ export default async function LearnCoursePage({ params, searchParams }: PageProp
       watch={watchMap}
       initialProgressPct={enrollment.progressPct}
       initialLessonId={initialLessonId}
-      certificateSerial={enrollment.certificate?.serial ?? null}
+      certificateSerial={serial}
       initialAssessmentPending={initialAssessmentPending}
     />
   )

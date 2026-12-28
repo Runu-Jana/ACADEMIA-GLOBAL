@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { parseIST } from '@/lib/utils'
 import { requireAdminApi, zodMessage, badRequest, notFound, readJson } from '../../_lib/guard'
 
 export const dynamic = 'force-dynamic'
@@ -32,7 +33,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
   let startsAt: Date | undefined
   if (d.startsAt) {
-    startsAt = new Date(d.startsAt)
+    startsAt = parseIST(d.startsAt)
     if (Number.isNaN(startsAt.getTime())) return badRequest('That start time is not a valid date.')
   }
 

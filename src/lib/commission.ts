@@ -1,3 +1,4 @@
+import type { Order, Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import { sendEmail } from './email'
 import { enrolmentEmail } from './emails'
@@ -23,91 +24,135 @@ export const toRupees = (paise: number) => paise / 100
 export type OrderStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED'
 export type CommissionStatus = 'PENDING' | 'CLAIMABLE' | 'INVOICED' | 'PAID' | 'VOID'
 
+type Tx = Prisma.TransactionClient
+
+/**
+ * Makes everything that enrols one student in one course take turns, until the
+ * surrounding transaction ends. Without it a double-click opens two orders or
+ * creates two enrolments.
+ */
+export async function lockEnrolment(tx: Tx, userId: string, courseId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(7302, hashtext(${`${userId}:${courseId}`}))`
+}
+
+/** A second "Enrol again" this soon after the first is a double-click, not a new attempt. */
+const REPEAT_CLICK_MS = 60_000
+
+/** The enrolment this request should reuse instead of creating another, if any. */
+export async function reusableEnrolment(tx: Tx, userId: string, courseId: string, reenroll?: boolean) {
+  const latest = await tx.enrollment.findFirst({
+    where: { userId, courseId },
+    orderBy: { enrolledAt: 'desc' },
+    select: { id: true, enrolledAt: true },
+  })
+  if (!latest) return null
+  return !reenroll || Date.now() - latest.enrolledAt.getTime() < REPEAT_CLICK_MS ? latest : null
+}
+
+async function openOrderTx(tx: Tx, userId: string, courseId: string, reenroll?: boolean) {
+  const course = await tx.course.findUnique({ where: { id: courseId }, select: { feePerYear: true } })
+  if (!course) throw new Error('Course not found')
+  const amount = toPaise(course.feePerYear)
+
+  // A deliberate re-enrolment always starts a fresh order (a new attempt); only
+  // an ordinary retry reuses the still-open order so double-clicks don't stack.
+  // An order opened at an old fee isn't reused: the student pays today's fee.
+  if (!reenroll) {
+    const pending = await tx.order.findFirst({
+      where: { userId, courseId, status: 'PENDING', amount },
+      orderBy: { createdAt: 'desc' },
+    })
+    if (pending) return pending
+  }
+
+  return tx.order.create({ data: { userId, courseId, amount, status: 'PENDING' } })
+}
+
 /**
  * Opens an order for a course the student intends to buy.
  * Idempotent per (user, course) while an order is still PENDING, so a student
  * hammering "Pay now" doesn't spawn duplicates.
  */
 export async function openOrder(userId: string, courseId: string, opts?: { reenroll?: boolean }) {
-  const course = await prisma.course.findUnique({
-    where: { id: courseId },
-    select: { id: true, feePerYear: true, source: true },
-  })
-  if (!course) throw new Error('Course not found')
-
-  // A deliberate re-enrolment always starts a fresh order (a new attempt); only
-  // an ordinary retry reuses the still-open order so double-clicks don't stack.
-  if (!opts?.reenroll) {
-    const pending = await prisma.order.findFirst({
-      where: { userId, courseId, status: 'PENDING' },
-    })
-    if (pending) return pending
-  }
-
-  return prisma.order.create({
-    data: {
-      userId,
-      courseId,
-      amount: toPaise(course.feePerYear),
-      status: 'PENDING',
-    },
+  return prisma.$transaction(async (tx) => {
+    await lockEnrolment(tx, userId, courseId)
+    return openOrderTx(tx, userId, courseId, opts?.reenroll)
   })
 }
 
 /**
- * Confirms payment and books the commission we're owed.
+ * Moves an order to PAID, enrols the student and books commission, all or
+ * nothing. `fresh` is false when the order was already settled.
  *
- * Called by the payment webhook — NOT by the browser. A client-side "payment
- * succeeded" callback is a claim, not a fact; only the gateway's signed webhook
- * may move an order to PAID.
- *
- * Commission is booked only when ALL of these hold:
- *   - the course came from a partner (source = UNIVERSITY)
- *   - that partner is ACTIVE (we don't bill someone still in negotiation)
- *   - a rate has actually been agreed (commissionPct > 0)
- * Our own PLATFORM programmes book nothing — that revenue is already 100% ours.
+ * The status change is the gate: verify, payment.captured and order.paid often
+ * arrive within the same moment, and only the one that flips the row continues.
+ * A refunded order never becomes paid again, because Razorpay may redeliver an
+ * old payment event after the refund.
  */
-export async function markOrderPaid(orderId: string, gatewayPaymentId?: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId } })
+async function confirmOrderTx(tx: Tx, orderId: string, gatewayPaymentId?: string) {
+  const paidAt = new Date()
+  const { count } = await tx.order.updateMany({
+    where: { id: orderId, status: { notIn: ['PAID', 'REFUNDED'] } },
+    data: { status: 'PAID', paidAt, gatewayPaymentId: gatewayPaymentId ?? null },
+  })
+  const order = await tx.order.findUnique({ where: { id: orderId } })
   if (!order) throw new Error('Order not found')
-
-  // Webhooks retry. Re-confirming an already-paid order must be a no-op, not a
-  // second commission row.
-  if (order.status === 'PAID') {
-    return { order, commission: await prisma.commission.findUnique({ where: { orderId } }) }
+  if (count === 0) {
+    return { fresh: false, order, commission: await tx.commission.findUnique({ where: { orderId } }) }
   }
 
-  const course = await prisma.course.findUnique({
+  const course = await tx.course.findUnique({
     where: { id: order.courseId },
     select: {
-      id: true,
-      title: true,
       source: true,
-      feePerYear: true,
-      university: {
-        select: { id: true, name: true, partnerStatus: true, commissionPct: true, cooloffDays: true },
-      },
+      university: { select: { id: true, partnerStatus: true, commissionPct: true, cooloffDays: true } },
     },
   })
   if (!course) throw new Error('Course not found')
 
-  const paidAt = new Date()
-
-  const updated = await prisma.order.update({
-    where: { id: orderId },
-    data: { status: 'PAID', paidAt, gatewayPaymentId: gatewayPaymentId ?? null },
-  })
-
   // Enrol on payment — this is the moment access is earned. Each order owns its
-  // own enrolment (its attempt): reuse the one already linked (webhook/browser
-  // retry), otherwise create a fresh enrolment and remember it on the order.
+  // own enrolment (its attempt) and remembers it.
+  let updated = order
   if (!order.enrollmentId) {
-    const enrollment = await prisma.enrollment.create({
+    const enrollment = await tx.enrollment.create({
       data: { userId: order.userId, courseId: order.courseId, status: 'ACTIVE' },
       select: { id: true },
     })
-    await prisma.order.update({ where: { id: orderId }, data: { enrollmentId: enrollment.id } })
+    updated = await tx.order.update({ where: { id: orderId }, data: { enrollmentId: enrollment.id } })
   }
+
+  const uni = course.university
+  const eligible =
+    course.source === 'UNIVERSITY' && uni.partnerStatus === 'ACTIVE' && uni.commissionPct > 0
+  if (!eligible) return { fresh: true, order: updated, commission: null }
+
+  const claimableAt = new Date(paidAt)
+  claimableAt.setDate(claimableAt.getDate() + uni.cooloffDays)
+
+  const commission = await tx.commission.create({
+    data: {
+      universityId: uni.id,
+      orderId: updated.id,
+      // Snapshot both the fee actually paid and the rate. If the partner
+      // renegotiates next quarter, already-earned commission must not silently
+      // change value.
+      courseFee: Math.round(toRupees(order.amount)),
+      commissionPct: uni.commissionPct,
+      amount: Math.round(order.amount * (uni.commissionPct / 100)),
+      status: 'PENDING',
+      claimableAt,
+    },
+  })
+  return { fresh: true, order: updated, commission }
+}
+
+/** Tells the student they're in. Best-effort, and never part of the payment transaction. */
+async function announceEnrolment(order: Order) {
+  const course = await prisma.course.findUnique({
+    where: { id: order.courseId },
+    select: { title: true, university: { select: { name: true } } },
+  })
+  if (!course) return
 
   // In-app only here; the richer receipt email below is sent (and preference-gated) separately.
   await notify(
@@ -121,10 +166,9 @@ export async function markOrderPaid(orderId: string, gatewayPaymentId?: string) 
     { email: false },
   )
 
-  // Confirmation + receipt to the student. This runs once (the already-PAID
-  // guard above means retries/webhook re-confirms won't re-send). Best-effort:
-  // sendEmail no-ops without RESEND_API_KEY and never throws. Honours the
-  // student's "Course & enrolment" email preference.
+  // Confirmation + receipt to the student. sendEmail no-ops without
+  // RESEND_API_KEY and never throws. Honours the student's "Course & enrolment"
+  // email preference.
   const student = await prisma.user.findUnique({
     where: { id: order.userId },
     select: { name: true, email: true, notificationPreference: { select: { channels: true } } },
@@ -137,60 +181,85 @@ export async function markOrderPaid(orderId: string, gatewayPaymentId?: string) 
         courseTitle: course.title,
         universityName: course.university.name,
         amountRupees: toRupees(order.amount),
-        paymentId: gatewayPaymentId,
+        paymentId: order.gatewayPaymentId ?? undefined,
       }),
     )
   }
-
-  const uni = course.university
-  const eligible =
-    course.source === 'UNIVERSITY' && uni.partnerStatus === 'ACTIVE' && uni.commissionPct > 0
-
-  if (!eligible) return { order: updated, commission: null }
-
-  const claimableAt = new Date(paidAt)
-  claimableAt.setDate(claimableAt.getDate() + uni.cooloffDays)
-
-  const commission = await prisma.commission.create({
-    data: {
-      universityId: uni.id,
-      orderId: updated.id,
-      // Snapshot both the fee and the rate. If the partner renegotiates next
-      // quarter, already-earned commission must not silently change value.
-      courseFee: course.feePerYear,
-      commissionPct: uni.commissionPct,
-      amount: Math.round(toPaise(course.feePerYear) * (uni.commissionPct / 100)),
-      status: 'PENDING',
-      claimableAt,
-    },
-  })
-
-  return { order: updated, commission }
 }
 
 /**
- * Student refunded. Voids any commission not yet invoiced.
+ * Confirms payment and books the commission we're owed.
  *
- * If it was already invoiced or paid we leave it alone and flag it — clawing
- * money back from a partner mid-invoice is a relationship problem, not
+ * Called by the payment webhook — NOT by the browser. A client-side "payment
+ * succeeded" callback is a claim, not a fact; only the gateway's signed webhook
+ * (or a verified checkout signature) may move an order to PAID.
+ *
+ * Commission is booked only when ALL of these hold:
+ *   - the course came from a partner (source = UNIVERSITY)
+ *   - that partner is ACTIVE (we don't bill someone still in negotiation)
+ *   - a rate has actually been agreed (commissionPct > 0)
+ * Our own PLATFORM programmes book nothing — that revenue is already 100% ours.
+ *
+ * Safe to call any number of times for one order, including at the same moment.
+ */
+export async function markOrderPaid(orderId: string, gatewayPaymentId?: string) {
+  const { fresh, order, commission } = await prisma.$transaction((tx) =>
+    confirmOrderTx(tx, orderId, gatewayPaymentId),
+  )
+  if (fresh) await announceEnrolment(order)
+  return { order, commission }
+}
+
+/**
+ * Enrols without the payment gateway: free courses and the demonstration
+ * checkout. Repeated or simultaneous clicks return the same enrolment.
+ */
+export async function enrolWithoutGateway(
+  userId: string,
+  courseId: string,
+  opts: { reenroll?: boolean; reference?: string } = {},
+) {
+  const result = await prisma.$transaction(async (tx) => {
+    await lockEnrolment(tx, userId, courseId)
+    const existing = await reusableEnrolment(tx, userId, courseId, opts.reenroll)
+    if (existing) {
+      const order = await tx.order.findFirst({ where: { enrollmentId: existing.id } })
+      return { created: false, order, commission: null }
+    }
+    const opened = await openOrderTx(tx, userId, courseId, opts.reenroll)
+    const { order, commission } = await confirmOrderTx(tx, opened.id, opts.reference)
+    return { created: true, order, commission }
+  })
+  if (result.created && result.order) await announceEnrolment(result.order)
+  return result
+}
+
+/**
+ * Student refunded in full. Ends the enrolment that payment bought and voids any
+ * commission not yet invoiced. Lesson progress is kept, so buying the course
+ * again picks up where they left off.
+ *
+ * If the commission was already invoiced or paid we leave it alone and flag it —
+ * clawing money back from a partner mid-invoice is a relationship problem, not
  * something to automate silently.
  */
 export async function refundOrder(orderId: string) {
-  const commission = await prisma.commission.findUnique({ where: { orderId } })
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.update({
+      where: { id: orderId },
+      data: { status: 'REFUNDED', refundedAt: new Date() },
+    })
+    if (order.enrollmentId) await tx.enrollment.deleteMany({ where: { id: order.enrollmentId } })
 
-  await prisma.order.update({
-    where: { id: orderId },
-    data: { status: 'REFUNDED', refundedAt: new Date() },
+    const commission = await tx.commission.findUnique({ where: { orderId } })
+    if (!commission || commission.status === 'VOID') return { voided: false, needsManualReview: false }
+
+    if (commission.status === 'PENDING' || commission.status === 'CLAIMABLE') {
+      await tx.commission.update({ where: { id: commission.id }, data: { status: 'VOID' } })
+      return { voided: true, needsManualReview: false }
+    }
+    return { voided: false, needsManualReview: true }
   })
-
-  if (!commission) return { voided: false, needsManualReview: false }
-
-  if (commission.status === 'PENDING' || commission.status === 'CLAIMABLE') {
-    await prisma.commission.update({ where: { id: commission.id }, data: { status: 'VOID' } })
-    return { voided: true, needsManualReview: false }
-  }
-
-  return { voided: false, needsManualReview: true }
 }
 
 /**

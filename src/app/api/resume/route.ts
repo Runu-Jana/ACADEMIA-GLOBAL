@@ -57,7 +57,7 @@ export async function POST(req: Request) {
   // Pull the verifiable bits from our own records.
   const [certs, enrollments] = await Promise.all([
     prisma.certificate.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, revoked: false },
       orderBy: { issuedAt: 'desc' },
       select: {
         grade: true,

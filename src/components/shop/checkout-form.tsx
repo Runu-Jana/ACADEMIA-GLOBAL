@@ -169,6 +169,13 @@ export function CheckoutForm({ signedInAs }: { signedInAs?: { name: string; emai
         return
       }
 
+      // A coupon covered the full amount: nothing left to pay.
+      if (data.paid) {
+        clearStoredCart()
+        router.push(`/shop/order/${encodeURIComponent(data.orderNumber)}?just_paid=1`)
+        return
+      }
+
       // Dev path with no gateway keys: the order is already open, confirm it.
       if (data.demo) {
         await confirm(data.orderId)

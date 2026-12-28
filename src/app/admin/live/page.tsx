@@ -20,7 +20,7 @@ const STATUS_TONE: Record<string, 'success' | 'warning' | 'default' | 'danger'> 
 function whenLabel(d: Date) {
   return d.toLocaleString('en-IN', {
     weekday: 'short', day: 'numeric', month: 'short',
-    hour: 'numeric', minute: '2-digit', hour12: true,
+    hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata',
   })
 }
 

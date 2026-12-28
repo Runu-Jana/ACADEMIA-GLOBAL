@@ -9,6 +9,12 @@ import { captureError } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
 
+/** True when the payment has been refunded only in part, going by Razorpay's own totals. */
+function partlyRefunded(payment?: { amount?: number; amount_refunded?: number }): boolean {
+  if (typeof payment?.amount !== 'number' || typeof payment.amount_refunded !== 'number') return false
+  return payment.amount_refunded < payment.amount
+}
+
 /**
  * Razorpay webhook — the reliable side of confirmation.
  *
@@ -31,7 +37,7 @@ export async function POST(req: Request) {
   let event: {
     event?: string
     payload?: {
-      payment?: { entity?: { id?: string; order_id?: string } }
+      payment?: { entity?: { id?: string; order_id?: string; amount?: number; amount_refunded?: number } }
       order?: { entity?: { id?: string } }
     }
   }
@@ -61,6 +67,10 @@ export async function POST(req: Request) {
 
       const listing = await prisma.listingBooking.findUnique({ where: { gatewayOrderId } })
       if (listing) await markListingPaid(listing.id, event.payload?.payment?.entity?.id)
+    } else if (type === 'refund.processed' && gatewayOrderId && partlyRefunded(event.payload?.payment?.entity)) {
+      // Some of the money went back (a goodwill refund, one item of several).
+      // The purchase still stands; only a full refund cancels it.
+      captureError(new Error('Partial refund: review by hand'), { scope: 'payments/webhook', gatewayOrderId })
     } else if (type === 'refund.processed' && gatewayOrderId) {
       const order = await prisma.order.findUnique({ where: { gatewayOrderId } })
       if (order) await refundOrder(order.id)

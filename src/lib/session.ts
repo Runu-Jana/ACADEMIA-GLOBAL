@@ -14,6 +14,8 @@ export interface SessionPayload {
   role: Role
   name: string
   email: string
+  /** When the token was signed (seconds), set on verified sessions. */
+  issuedAt?: number
 }
 
 // The values shipped in .env / .env.example for local dev. If any of these — or
@@ -55,6 +57,7 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
       role: payload.role as Role,
       name: String(payload.name ?? ''),
       email: String(payload.email ?? ''),
+      issuedAt: payload.iat,
     }
   } catch {
     // Expired, tampered, or malformed — treat all as signed-out.

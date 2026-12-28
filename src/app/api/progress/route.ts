@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { notify } from '@/lib/notifications'
+import { attemptStart } from '@/lib/attempt'
+import { issueCertificateIfEarned } from '@/lib/certificates'
 import { getStreakSnapshot, hadActivityToday, STREAK_MILESTONES } from '@/lib/gamification'
 import { pct } from '@/lib/utils'
 
@@ -10,75 +12,6 @@ const schema = z.object({
   lessonId: z.string().trim().min(1, 'Lesson is required'),
   completed: z.boolean().default(true),
 })
-
-/** "Diploma in Digital Marketing" → "DDM" (padded so it's always 3 chars). */
-function courseCode(title: string) {
-  const letters = title
-    .replace(/[^a-zA-Z\s]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('')
-  return `${letters}XXX`.slice(0, 3)
-}
-
-/** AG-2026-DDM-004821 — retried until it doesn't collide with an issued serial. */
-async function nextSerial(courseTitle: string) {
-  const year = new Date().getFullYear()
-  const code = courseCode(courseTitle)
-
-  for (let i = 0; i < 8; i++) {
-    const n = String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')
-    const serial = `AG-${year}-${code}-${n}`
-    const clash = await prisma.certificate.findUnique({ where: { serial }, select: { id: true } })
-    if (!clash) return serial
-  }
-  return `AG-${year}-${code}-${String(Date.now()).slice(-6)}`
-}
-
-/** Letter grade from the learner's best attempt on each test in the course. */
-async function gradeFor(userId: string, courseId: string) {
-  const attempts = await prisma.testAttempt.findMany({
-    where: { userId, test: { module: { courseId } } },
-    select: { testId: true, score: true, totalMarks: true },
-  })
-  if (!attempts.length) return 'A'
-
-  const best = new Map<string, number>()
-  for (const a of attempts) {
-    const ratio = a.totalMarks > 0 ? a.score / a.totalMarks : 0
-    best.set(a.testId, Math.max(best.get(a.testId) ?? 0, ratio))
-  }
-
-  const values = [...best.values()]
-  const avg = values.reduce((sum, v) => sum + v, 0) / values.length
-  if (avg >= 0.85) return 'A+'
-  if (avg >= 0.7) return 'A'
-  if (avg >= 0.55) return 'B+'
-  return 'B'
-}
-
-/**
- * True when every test in the course has a passing attempt (or the course has
- * no tests). This is the gate a certificate adds on top of lesson completion:
- * a "Certificate of Completion" anyone can earn by clicking through videos
- * without passing a single assessment isn't worth showing an employer.
- */
-async function assessmentsCleared(userId: string, courseId: string): Promise<boolean> {
-  const tests = await prisma.test.findMany({
-    where: { module: { courseId } },
-    select: { id: true },
-  })
-  if (!tests.length) return true
-
-  const passed = await prisma.testAttempt.findMany({
-    where: { userId, passed: true, test: { module: { courseId } } },
-    select: { testId: true },
-    distinct: ['testId'],
-  })
-  const passedIds = new Set(passed.map((a) => a.testId))
-  return tests.every((t) => passedIds.has(t.id))
-}
 
 /**
  * Marks a lesson complete (or clears it), recalculates the enrolment
@@ -114,7 +47,7 @@ export async function POST(req: Request) {
     where: { id: lessonId },
     select: {
       id: true,
-      module: { select: { courseId: true, course: { select: { title: true } } } },
+      module: { select: { courseId: true } },
     },
   })
   if (!lesson) {
@@ -136,17 +69,27 @@ export async function POST(req: Request) {
   // streak/goal celebration fires at most once per day (and only on a genuinely
   // new completion, not a re-check of an already-done lesson).
   let firstActivityToday = false
+  const since = await attemptStart(userId, courseId)
   if (completed) {
     const existing = await prisma.lessonProgress.findUnique({
       where: { userId_lessonId: { userId, lessonId } },
-      select: { id: true },
+      select: { completedAt: true },
     })
-    if (!existing) {
+    // A completion from before this attempt started doesn't count towards it.
+    const stale = Boolean(existing && since && existing.completedAt < since)
+    if (!existing || stale) {
       firstActivityToday = !(await hadActivityToday(userId))
       try {
-        await prisma.lessonProgress.create({ data: { userId, lessonId } })
+        if (stale) {
+          await prisma.lessonProgress.update({
+            where: { userId_lessonId: { userId, lessonId } },
+            data: { completedAt: new Date() },
+          })
+        } else {
+          await prisma.lessonProgress.create({ data: { userId, lessonId } })
+        }
       } catch {
-        // Raced with another tab that created it first — not a fresh completion.
+        // Raced with another tab that got there first — not a fresh completion.
         firstActivityToday = false
       }
     }
@@ -154,63 +97,36 @@ export async function POST(req: Request) {
     await prisma.lessonProgress.deleteMany({ where: { userId, lessonId } })
   }
 
-  const [totalLessons, completedLessons] = await Promise.all([
-    prisma.lesson.count({ where: { module: { courseId } } }),
-    prisma.lessonProgress.count({ where: { userId, lesson: { module: { courseId } } } }),
-  ])
-
-  const progressPct = pct(completedLessons, totalLessons)
-  const lessonsDone = totalLessons > 0 && completedLessons >= totalLessons
-
-  // Lessons drive the progress bar and the "completed" status as before, but a
-  // certificate additionally requires a passing attempt on every course test.
-  const assessmentsPassed = lessonsDone ? await assessmentsCleared(userId, courseId) : false
-
-  await prisma.enrollment.update({
-    where: { id: enrollment.id },
-    data: {
-      progressPct,
-      status: lessonsDone ? 'COMPLETED' : 'ACTIVE',
-      completedAt: lessonsDone ? (enrollment.completedAt ?? new Date()) : null,
-    },
+  // Count and save under a lock on the enrolment, so two lessons finished at the
+  // same moment can't leave the older, lower percentage behind.
+  const { totalLessons, completedLessons, progressPct, lessonsDone, status } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Enrollment" WHERE id = ${enrollment.id} FOR UPDATE`
+    const current = await tx.enrollment.findUnique({
+      where: { id: enrollment.id },
+      select: { status: true, completedAt: true },
+    })
+    const totalLessons = await tx.lesson.count({ where: { module: { courseId } } })
+    const completedLessons = await tx.lessonProgress.count({
+      where: { userId, lesson: { module: { courseId } }, ...(since ? { completedAt: { gte: since } } : {}) },
+    })
+    const progressPct = pct(completedLessons, totalLessons)
+    const lessonsDone = totalLessons > 0 && completedLessons >= totalLessons
+    // PAUSED is set by an operator; studying must not switch it back on.
+    const status = current?.status === 'PAUSED' ? 'PAUSED' : lessonsDone ? 'COMPLETED' : 'ACTIVE'
+    await tx.enrollment.updateMany({
+      where: { id: enrollment.id },
+      data: {
+        progressPct,
+        status,
+        completedAt: lessonsDone ? (current?.completedAt ?? new Date()) : null,
+      },
+    })
+    return { totalLessons, completedLessons, progressPct, lessonsDone, status }
   })
 
-  let certificate: { serial: string; grade: string } | null = null
-  if (lessonsDone && assessmentsPassed) {
-    const existing = await prisma.certificate.findUnique({
-      where: { enrollmentId: enrollment.id },
-      select: { serial: true, grade: true },
-    })
-
-    if (existing) {
-      certificate = existing
-    } else {
-      try {
-        certificate = await prisma.certificate.create({
-          data: {
-            serial: await nextSerial(lesson.module.course.title),
-            grade: await gradeFor(userId, courseId),
-            userId,
-            courseId,
-            enrollmentId: enrollment.id,
-          },
-          select: { serial: true, grade: true },
-        })
-        await notify(userId, {
-          type: 'CERTIFICATE',
-          title: 'Your certificate is ready',
-          body: `You've completed ${lesson.module.course.title}. Download or share it any time.`,
-          url: '/dashboard/certificates',
-        })
-      } catch {
-        // Two tabs finishing the last lesson at once — one insert wins, reuse it.
-        certificate = await prisma.certificate.findUnique({
-          where: { enrollmentId: enrollment.id },
-          select: { serial: true, grade: true },
-        })
-      }
-    }
-  }
+  const { certificate, assessmentPending } = lessonsDone
+    ? await issueCertificateIfEarned(userId, courseId)
+    : { certificate: null, assessmentPending: false }
 
   // Best-effort engagement celebration. Gated on the day's first activity so it
   // can fire only once per day, and wrapped so a notification hiccup can never
@@ -245,10 +161,10 @@ export async function POST(req: Request) {
     progressPct,
     completedLessons,
     totalLessons,
-    status: lessonsDone ? 'COMPLETED' : 'ACTIVE',
+    status,
     certificate,
     // Lessons finished but a test is still unpassed — the player uses this to
     // explain why the certificate hasn't been issued yet.
-    assessmentPending: lessonsDone && !assessmentsPassed,
+    assessmentPending,
   })
 }

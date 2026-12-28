@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import type { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
@@ -62,18 +63,21 @@ export async function POST(req: Request) {
     )
   }
 
-  const prev = await prisma.productReview.findUnique({
-    where: { userId_productId: { userId: user.id, productId } },
-    select: { rating: true },
+  const prev = await prisma.$transaction(async (tx) => {
+    // One review at a time per product, so simultaneous reviews all get counted.
+    await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`
+    const prev = await tx.productReview.findUnique({
+      where: { userId_productId: { userId: user.id, productId } },
+      select: { rating: true },
+    })
+    await tx.productReview.upsert({
+      where: { userId_productId: { userId: user.id, productId } },
+      create: { userId: user.id, productId, rating, body },
+      update: { rating, body },
+    })
+    await recomputeProductRating(tx, productId, prev ? { replace: prev.rating, with: rating } : { add: rating })
+    return prev
   })
-
-  await prisma.productReview.upsert({
-    where: { userId_productId: { userId: user.id, productId } },
-    create: { userId: user.id, productId, rating, body },
-    update: { rating, body },
-  })
-
-  await recomputeProductRating(productId, prev ? { replace: prev.rating, with: rating } : { add: rating })
 
   return NextResponse.json({ ok: true, edited: Boolean(prev) })
 }
@@ -86,17 +90,16 @@ export async function DELETE(req: Request) {
   const productId = new URL(req.url).searchParams.get('productId') ?? ''
   if (!productId) return NextResponse.json({ error: 'Missing product.' }, { status: 400 })
 
-  const existing = await prisma.productReview.findUnique({
-    where: { userId_productId: { userId: user.id, productId } },
-    select: { rating: true },
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "Product" WHERE id = ${productId} FOR UPDATE`
+    const existing = await tx.productReview.findUnique({
+      where: { userId_productId: { userId: user.id, productId } },
+      select: { rating: true },
+    })
+    if (!existing) return
+    await tx.productReview.delete({ where: { userId_productId: { userId: user.id, productId } } })
+    await recomputeProductRating(tx, productId, { remove: existing.rating })
   })
-  if (!existing) return NextResponse.json({ ok: true })
-
-  await prisma.productReview.delete({
-    where: { userId_productId: { userId: user.id, productId } },
-  })
-
-  await recomputeProductRating(productId, { remove: existing.rating })
 
   return NextResponse.json({ ok: true })
 }
@@ -107,8 +110,8 @@ type RatingChange =
   | { replace: number; with: number }
 
 /** Shift the stored running mean/count by a single review's change. */
-async function recomputeProductRating(productId: string, change: RatingChange) {
-  const product = await prisma.product.findUnique({
+async function recomputeProductRating(tx: Prisma.TransactionClient, productId: string, change: RatingChange) {
+  const product = await tx.product.findUnique({
     where: { id: productId },
     select: { rating: true, reviews: true },
   })
@@ -129,7 +132,7 @@ async function recomputeProductRating(productId: string, change: RatingChange) {
   }
 
   const rating = count > 0 ? Math.round((newSum / count) * 100) / 100 : 0
-  await prisma.product.update({
+  await tx.product.update({
     where: { id: productId },
     data: { rating, reviews: count },
   })

@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { ClipboardList, Trophy, Clock, ArrowRight } from 'lucide-react'
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
+import { attemptStarts } from '@/lib/attempt'
+import { requiredMarks } from '@/lib/test-marks'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Reveal } from '@/components/fx/reveal'
@@ -20,6 +22,7 @@ export default async function TestsPage() {
 
   const enrollments = await prisma.enrollment.findMany({
     where: { userId: user.id },
+    distinct: ['courseId'], // a re-enrolled course is still one course
     orderBy: { enrolledAt: 'desc' },
     select: {
       id: true,
@@ -41,7 +44,7 @@ export default async function TestsPage() {
                   totalMarks: true,
                   passMarks: true,
                   durationMin: true,
-                  _count: { select: { questions: true } },
+                  questions: { select: { marks: true } },
                 },
               },
             },
@@ -51,9 +54,20 @@ export default async function TestsPage() {
     },
   })
 
-  const attempts = await prisma.testAttempt.findMany({
-    where: { userId: user.id },
-    select: { testId: true, score: true, totalMarks: true, passed: true },
+  const [starts, allAttempts] = await Promise.all([
+    attemptStarts(user.id, enrollments.map((e) => e.course.id)),
+    prisma.testAttempt.findMany({
+      where: { userId: user.id },
+      select: {
+        testId: true, score: true, totalMarks: true, passed: true, submittedAt: true,
+        test: { select: { module: { select: { courseId: true } } } },
+      },
+    }),
+  ])
+  // After re-enrolling, only results from the current attempt count.
+  const attempts = allAttempts.filter((a) => {
+    const since = starts.get(a.test.module.courseId)
+    return !since || a.submittedAt >= since
   })
 
   const bestByTest = new Map<string, { score: number; totalMarks: number; passed: boolean; count: number }>()
@@ -77,7 +91,10 @@ export default async function TestsPage() {
       title: e.course.title,
       university: e.course.university.shortName,
       tests: e.course.modules.flatMap((m) =>
-        m.tests.map((t) => ({ ...t, moduleTitle: m.title })),
+        m.tests.map((t) => {
+          const marks = t.questions.reduce((n, q) => n + q.marks, 0)
+          return { ...t, moduleTitle: m.title, passMarks: requiredMarks(t, marks), totalMarks: marks || t.totalMarks }
+        }),
       ),
     }))
     .filter((c) => c.tests.length > 0)
@@ -148,7 +165,7 @@ export default async function TestsPage() {
                       <div className="min-w-0 flex-1">
                         <p className="line-clamp-1 text-[14px] font-bold">{t.title}</p>
                         <p className="mt-0.5 line-clamp-1 text-[11.5px] text-muted-foreground">
-                          {TYPE_LABEL[t.type] ?? t.type} · {t._count.questions} questions ·{' '}
+                          {TYPE_LABEL[t.type] ?? t.type} · {t.questions.length} questions ·{' '}
                           {t.durationMin} min · pass {t.passMarks}/{t.totalMarks}
                         </p>
                       </div>

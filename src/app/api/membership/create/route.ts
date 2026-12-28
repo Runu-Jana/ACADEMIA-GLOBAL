@@ -37,23 +37,16 @@ export async function POST(req: Request) {
   if (!plan) return NextResponse.json({ error: 'Unknown plan' }, { status: 400 })
 
   // Reuse a still-unpaid row for this plan so repeated clicks don't spawn
-  // duplicate gateway orders.
-  let membership =
+  // duplicate gateway orders. Only at today's price: a gateway order's amount is
+  // fixed, so a row opened before a price change would charge the old one.
+  const membership =
     (await prisma.membership.findFirst({
-      where: { userId: user.id, planId: plan.id, status: 'PENDING' },
+      where: { userId: user.id, planId: plan.id, status: 'PENDING', amount: plan.price },
       orderBy: { createdAt: 'desc' },
     })) ??
     (await prisma.membership.create({
       data: { userId: user.id, planId: plan.id, amount: plan.price, status: 'PENDING' },
     }))
-
-  // Keep the snapshot honest if the price changed since a stale PENDING row.
-  if (membership.amount !== plan.price) {
-    membership = await prisma.membership.update({
-      where: { id: membership.id },
-      data: { amount: plan.price },
-    })
-  }
 
   if (!paymentsConfigured()) {
     if (process.env.NODE_ENV !== 'production') {
@@ -75,8 +68,12 @@ export async function POST(req: Request) {
         receipt: membership.id,
         notes: { kind: 'membership', planId: plan.id, userId: user.id },
       })
-      gatewayOrderId = rzp.id
-      await prisma.membership.update({ where: { id: membership.id }, data: { gatewayOrderId } })
+      await prisma.membership.updateMany({
+        where: { id: membership.id, gatewayOrderId: null },
+        data: { gatewayOrderId: rzp.id },
+      })
+      const saved = await prisma.membership.findUnique({ where: { id: membership.id }, select: { gatewayOrderId: true } })
+      gatewayOrderId = saved?.gatewayOrderId ?? rzp.id
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Could not start payment.'
       return NextResponse.json({ error: message }, { status: 502 })

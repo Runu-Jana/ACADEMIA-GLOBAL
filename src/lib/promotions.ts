@@ -69,6 +69,8 @@ export async function validateCoupon(args: {
   subtotal: number
   scope: PromotionScope
   userId?: string | null
+  /** Buyer's email, so guests are held to per-customer limits too. */
+  email?: string | null
   now?: Date
 }): Promise<CouponResult> {
   const code = normalizeCode(args.code)
@@ -90,9 +92,21 @@ export async function validateCoupon(args: {
   if (promo.usageLimit != null && promo.usedCount >= promo.usageLimit) {
     return fail('usage_exhausted', 'This code has reached its usage limit.')
   }
-  if (promo.perUserLimit != null && args.userId) {
-    const used = await prisma.promotionRedemption.count({
-      where: { promotionId: promo.id, userId: args.userId },
+  if (promo.perUserLimit != null && (args.userId || args.email)) {
+    // Counted on paid orders, by account or by email: guest checkout would
+    // otherwise be a way to use a one-per-customer code again and again.
+    const redeemed = await prisma.promotionRedemption.findMany({
+      where: { promotionId: promo.id, shopOrderId: { not: null } },
+      select: { shopOrderId: true },
+    })
+    const used = await prisma.shopOrder.count({
+      where: {
+        id: { in: redeemed.map((r) => r.shopOrderId!) },
+        OR: [
+          ...(args.userId ? [{ userId: args.userId }] : []),
+          ...(args.email ? [{ email: { equals: args.email, mode: 'insensitive' as const } }] : []),
+        ],
+      },
     })
     if (used >= promo.perUserLimit) return fail('user_limit', 'You’ve already used this code.')
   }

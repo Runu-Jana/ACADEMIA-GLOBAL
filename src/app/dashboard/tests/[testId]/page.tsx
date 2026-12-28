@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/auth'
 import { TestRunner, type RunnerQuestion } from '@/components/dashboard/test-runner'
 import { asList } from '@/lib/utils'
+import { requiredMarks } from '@/lib/test-marks'
 
 type PageProps = { params: Promise<{ testId: string }> }
 
@@ -75,7 +76,7 @@ export default async function TakeTestPage({ params }: PageProps) {
       typeLabel={TEST_TYPE_LABEL[test.type] ?? test.type}
       durationMin={test.durationMin}
       totalMarks={questions.reduce((s, q) => s + q.marks, 0) || test.totalMarks}
-      passMarks={test.passMarks}
+      passMarks={requiredMarks(test, questions.reduce((s, q) => s + q.marks, 0))}
       courseId={test.module.course.id}
       courseTitle={test.module.course.title}
       moduleTitle={test.module.title}

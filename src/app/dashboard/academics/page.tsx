@@ -33,6 +33,7 @@ export default async function AcademicsPage() {
   const enrolments = await prisma.enrollment.findMany({
     where: { userId: user.id },
     orderBy: { enrolledAt: 'desc' },
+    distinct: ['courseId'], // the latest attempt at a re-enrolled course
     include: {
       batch: {
         include: {

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { normalizePhone } from '@/lib/phone'
+import { isPastDate } from '@/lib/utils'
 
 const optionalText = (max: number, message: string) =>
   z.string().trim().max(max, message).optional().or(z.literal(''))
@@ -19,6 +20,7 @@ const schema = z.object({
     .string()
     .trim()
     .regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter your date of birth as YYYY-MM-DD')
+    .refine(isPastDate, 'Enter a real date of birth')
     .optional()
     .or(z.literal('')),
   gender: z

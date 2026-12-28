@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
 import { notify } from '@/lib/notifications'
+import { issueCertificateIfEarned } from '@/lib/certificates'
+import { requiredMarks } from '@/lib/test-marks'
 
 const schema = z.object({
   testId: z.string().trim().min(1, 'Test is required'),
@@ -67,17 +69,24 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'You are not enrolled in this course' }, { status: 403 })
   }
 
+  if (!test.questions.length) {
+    return NextResponse.json({ error: 'This test has no questions yet.' }, { status: 409 })
+  }
+
   let score = 0
+  // Only answers to this test's questions are kept.
+  const kept: Record<string, number> = {}
   const review = test.questions.map((q) => {
     const selected = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : null
     const correct = selected === q.correctIndex
     if (correct) score += q.marks
+    if (selected !== null) kept[q.id] = selected!
     return { questionId: q.id, correctIndex: q.correctIndex, selectedIndex: selected, correct }
   })
 
-  const totalMarks =
-    test.questions.reduce((sum, q) => sum + q.marks, 0) || test.totalMarks
-  const passed = score >= test.passMarks
+  const totalMarks = test.questions.reduce((sum, q) => sum + q.marks, 0)
+  const passMarks = requiredMarks(test, totalMarks)
+  const passed = score >= passMarks
 
   const attempt = await prisma.testAttempt.create({
     data: {
@@ -86,7 +95,7 @@ export async function POST(req: Request) {
       score,
       totalMarks,
       passed,
-      answers,
+      answers: kept,
     },
     select: { id: true, submittedAt: true },
   })
@@ -94,17 +103,23 @@ export async function POST(req: Request) {
   await notify(userId, {
     type: 'TEST',
     title: passed ? `Passed: ${test.title}` : `Test graded: ${test.title}`,
-    body: `You scored ${score}/${totalMarks}${passed ? '.' : ` — ${test.passMarks} needed to pass.`}`,
+    body: `You scored ${score}/${totalMarks}${passed ? '.' : ` — ${passMarks} needed to pass.`}`,
     url: `/dashboard/tests/${test.id}`,
   })
+
+  // The last requirement is often a test, not a lesson.
+  const certificate = passed
+    ? (await issueCertificateIfEarned(userId, test.module.courseId)).certificate
+    : null
 
   return NextResponse.json({
     ok: true,
     attemptId: attempt.id,
     score,
     totalMarks,
-    passMarks: test.passMarks,
+    passMarks,
     passed,
+    certificate,
     review,
   })
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { createSession, hashPassword } from '@/lib/auth'
@@ -20,9 +21,6 @@ const schema = z.object({
 })
 
 export async function POST(req: Request) {
-  const limited = enforceRateLimit(req, 'signup', 5, HOUR)
-  if (limited) return limited
-
   let body: unknown
   try {
     body = await req.json()
@@ -38,6 +36,11 @@ export async function POST(req: Request) {
     )
   }
 
+  // Counted only once the form is valid, so typos don't use up the allowance, and
+  // roomy enough for classmates signing up from one shared network.
+  const limited = enforceRateLimit(req, 'signup', 30, HOUR)
+  if (limited) return limited
+
   const { name, email, phone, password } = parsed.data
   const normalizedPhone = normalizePhone(phone)
   if (!normalizedPhone) {
@@ -45,12 +48,12 @@ export async function POST(req: Request) {
   }
 
   const existing = await prisma.user.findUnique({ where: { email }, select: { id: true } })
-  if (existing) {
-    return NextResponse.json(
+  const taken = () =>
+    NextResponse.json(
       { error: 'An account with this email already exists. Try signing in.' },
       { status: 409 },
     )
-  }
+  if (existing) return taken()
 
   // A person can have many emails but usually one number — if this phone is
   // already on a student account, they're a returning learner (we welcome them,
@@ -60,16 +63,24 @@ export async function POST(req: Request) {
     select: { id: true },
   })
 
-  const user = await prisma.user.create({
+  const passwordHash = await hashPassword(password)
+  const user = await prisma.user
+    .create({
     data: {
       name,
       email,
       phone: normalizedPhone,
-      passwordHash: await hashPassword(password),
+      passwordHash,
       role: 'STUDENT',
     },
     select: { id: true, name: true, email: true, role: true },
-  })
+    })
+    .catch((err: unknown) => {
+      // A double-click sends the form twice; the second insert finds it taken.
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') return null
+      throw err
+    })
+  if (!user) return taken()
 
   await createSession({
     userId: user.id,

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getSession } from '@/lib/auth'
-import { openOrder, markOrderPaid } from '@/lib/commission'
+import { openOrder, enrolWithoutGateway } from '@/lib/commission'
 import { hasActiveMembership, grantMembershipEnrolment, membershipCoversSource } from '@/lib/membership'
 import { isCourseLive } from '@/lib/visibility'
 
@@ -99,11 +99,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: true, created: true, viaMembership: true, enrollment: await latest() }, { status: 201 })
   }
 
-  const order = await openOrder(session.userId, courseId, { reenroll })
-
   // Free programme — nothing to collect, so enrol straight away.
   if (course.feePerYear <= 0) {
-    const { commission } = await markOrderPaid(order.id)
+    const { commission } = await enrolWithoutGateway(session.userId, courseId, { reenroll })
     return NextResponse.json(
       { ok: true, created: true, enrollment: await latest(), commissionBooked: Boolean(commission) },
       { status: 201 },
@@ -119,7 +117,10 @@ export async function POST(req: Request) {
         { status: 400 },
       )
     }
-    const { commission } = await markOrderPaid(order.id, 'demo_payment')
+    const { commission } = await enrolWithoutGateway(session.userId, courseId, {
+      reenroll,
+      reference: 'demo_payment',
+    })
     return NextResponse.json(
       { ok: true, created: true, demo: true, enrollment: await latest(), commissionBooked: Boolean(commission) },
       { status: 201 },
@@ -127,6 +128,7 @@ export async function POST(req: Request) {
   }
 
   // Paid course, no payment yet — hand the order back for the payment step.
+  const order = await openOrder(session.userId, courseId, { reenroll })
   return NextResponse.json(
     {
       ok: true,

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
+import { parseIST } from '@/lib/utils'
 import { requireAdminApi, zodMessage, badRequest, readJson } from '../_lib/guard'
 
 export const dynamic = 'force-dynamic'
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return badRequest(zodMessage(parsed.error))
   const d = parsed.data
 
-  const startsAt = new Date(d.startsAt)
+  const startsAt = parseIST(d.startsAt)
   if (Number.isNaN(startsAt.getTime())) return badRequest('That start time is not a valid date.')
 
   const course = await prisma.course.findUnique({ where: { id: d.courseId }, select: { id: true, slug: true } })

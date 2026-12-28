@@ -10,6 +10,7 @@ export default async function AssignmentsPage() {
 
   const enrollments = await prisma.enrollment.findMany({
     where: { userId: user.id },
+    distinct: ['courseId'], // a re-enrolled course is still one course
     select: { course: { select: { id: true, title: true } } },
     orderBy: { enrolledAt: 'desc' },
   })
