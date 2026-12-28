@@ -1432,7 +1432,9 @@ model HomeBanner {
   id        String   @id @default(cuid())
   title     String
   link      String? // site path or https address for the banner's button
-  image     Bytes // WebP, re-encoded on upload
+  image     Bytes // WebP, as shown
+  source    Bytes? // the whole uploaded picture, so it can be adjusted again
+  view      Json? // BannerView: how `source` sits in the banner
   position  Int      @default(0)
   active    Boolean  @default(true)
   createdAt DateTime @default(now())

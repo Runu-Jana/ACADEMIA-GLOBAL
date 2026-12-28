@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
-import { BANNER, processBanner } from '@/lib/listing-banner'
+import { BANNER } from '@/lib/listing-banner'
+import { drawBanner, prepareSource } from '@/lib/home-banner-image'
+import type { BannerView } from '@/lib/banner-view'
 
 /** Refuses an oversized upload before it is read (with room for form overhead). */
 export function tooLarge(req: Request) {
@@ -8,5 +10,12 @@ export function tooLarge(req: Request) {
     : null
 }
 
-export const readImage = async (file: File) =>
-  new Uint8Array(await processBanner(Buffer.from(await file.arrayBuffer()), { crop: true }))
+/** Stores the whole picture together with the banner drawn from it. */
+export async function pictureData(source: Buffer, view: BannerView) {
+  return {
+    source: new Uint8Array(source),
+    image: new Uint8Array(await drawBanner(source, view)),
+    view: { ...view },
+  }
+}
+export const readUpload = async (file: File) => prepareSource(Buffer.from(await file.arrayBuffer()))

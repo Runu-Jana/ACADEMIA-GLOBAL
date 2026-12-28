@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
 import { BannerError } from '@/lib/listing-banner'
-import { getHomeBanners, homeBannerSchema, MAX_HOME_BANNERS } from '@/lib/home-banners'
+import { getHomeBanners, homeBannerSchema, MAX_HOME_BANNERS, readView } from '@/lib/home-banners'
+import { FILL_VIEW } from '@/lib/banner-view'
 import { getHomeSlides } from '@/lib/home-slides'
 import { badRequest, requireAdminApi, zodMessage } from '../_lib/guard'
-import { readImage, tooLarge } from './_lib'
+import { pictureData, readUpload, tooLarge } from './_lib'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -35,10 +36,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const image = await readImage(file)
+    const picture = await pictureData(await readUpload(file), readView(form?.get('view')) ?? FILL_VIEW)
     const last = await prisma.homeBanner.aggregate({ _max: { position: true } })
     const banner = await prisma.homeBanner.create({
-      data: { ...parsed.data, image, position: (last._max.position ?? -1) + 1 },
+      data: { ...parsed.data, ...picture, position: (last._max.position ?? -1) + 1 },
       select: { id: true },
     })
     revalidatePath('/')

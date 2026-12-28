@@ -6,6 +6,8 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Pencil, Plus, Trash2 } from
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, Input } from '@/components/ui/field'
+import { FILL_VIEW, type BannerView } from '@/lib/banner-view'
+import { BannerCropper } from './banner-cropper'
 import type { HomeBannerRow } from '@/lib/home-banners'
 import type { HomeSlide } from '@/lib/home-slides'
 
@@ -106,7 +108,7 @@ export function HomeBannerManager({ initial }: { initial: Data }) {
                         </Button>
                         <Button type="button" size="sm" variant="outline" disabled={busy !== null} onClick={() => setOpen(b.id)}>
                           <Pencil aria-hidden className="h-4 w-4" />
-                          Change
+                          Edit
                         </Button>
                         <Button type="button" size="sm" variant="outline" loading={busy === b.id + 'active'} disabled={busy !== null} onClick={() => change(b.id, 'active', 'PATCH', { active: String(!b.active) })}>
                           {b.active ? <EyeOff aria-hidden className="h-4 w-4" /> : <Eye aria-hidden className="h-4 w-4" />}
@@ -157,9 +159,11 @@ function BannerForm({ banner, onDone, onCancel }: { banner?: HomeBannerRow; onDo
   const [title, setTitle] = React.useState(banner?.title ?? '')
   const [link, setLink] = React.useState(banner?.link ?? '')
   const [picked, setPicked] = React.useState<{ file: File; url: string } | null>(null)
+  // Null until the admin moves something, so a new title alone leaves the picture as it is.
+  const [view, setView] = React.useState<BannerView | null>(null)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState('')
-  const shown = picked?.url ?? banner?.url
+  const shown = picked?.url ?? banner?.sourceUrl
 
   const url = picked?.url
   React.useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
@@ -171,6 +175,7 @@ function BannerForm({ banner, onDone, onCancel }: { banner?: HomeBannerRow; onDo
     setError('')
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setError('Choose a JPG, PNG or WebP picture.')
     if (file.size > MAX_BYTES) return setError('That image is too large. The limit is 5 MB.')
+    setView(null)
     setPicked({ file, url: URL.createObjectURL(file) })
   }
 
@@ -183,6 +188,7 @@ function BannerForm({ banner, onDone, onCancel }: { banner?: HomeBannerRow; onDo
     body.set('title', title)
     body.set('link', link)
     if (picked) body.set('file', picked.file)
+    if (view) body.set('view', JSON.stringify(view))
     const problem = await send(banner ? `/api/admin/home-banners/${banner.id}` : '/api/admin/home-banners', banner ? 'PATCH' : 'POST', body)
     if (problem) setError(problem)
     else await onDone()
@@ -193,8 +199,7 @@ function BannerForm({ banner, onDone, onCancel }: { banner?: HomeBannerRow; onDo
     <form onSubmit={onSubmit} className="mt-4 space-y-4 rounded-xl border border-border bg-muted/30 p-4">
       <div>
         {shown ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={shown} alt="Banner preview" className="aspect-[4/1] w-full rounded-xl border border-border object-cover" />
+          <BannerCropper key={shown} src={shown} view={view ?? (picked ? FILL_VIEW : banner!.view)} onChange={setView} />
         ) : (
           <div className="grid aspect-[4/1] w-full place-items-center rounded-xl border border-dashed border-border text-[12.5px] text-muted-foreground">
             Your picture appears here
@@ -207,7 +212,7 @@ function BannerForm({ banner, onDone, onCancel }: { banner?: HomeBannerRow; onDo
             {shown ? 'Change picture' : 'Choose picture'}
           </Button>
           <p className="min-w-0 flex-1 basis-56 text-[12px] text-muted-foreground">
-            Best size 1600 × 400 pixels (at least 1200 wide), up to 5 MB. Other shapes are cropped as in the preview.
+            Best size 1600 × 400 pixels (at least 1200 wide), up to 5 MB. For other shapes, drag and zoom to choose the part to show.
           </p>
         </div>
       </div>

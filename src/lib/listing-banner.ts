@@ -14,12 +14,8 @@ export class BannerError extends Error {}
 
 const bannerUrl = (id: string) => `/api/listing-banners/${id}`
 
-/**
- * Validates an upload by decoding it, then re-encodes it to a fixed-size WebP.
- * Re-encoding means nothing but pixels survives: no SVG scripts, no metadata.
- * With `crop`, any shape is accepted and the middle of it is kept.
- */
-export async function processBanner(input: Buffer, { crop = false } = {}): Promise<Buffer> {
+/** Refuses anything that is not a photo of a usable size. */
+export async function checkBannerImage(input: Buffer) {
   if (!input.length) throw new BannerError('Choose an image to upload.')
   if (input.length > BANNER.maxBytes) throw new BannerError('That image is too large. The limit is 5 MB.')
 
@@ -35,8 +31,17 @@ export async function processBanner(input: Buffer, { crop = false } = {}): Promi
   if (width < BANNER.minWidth || height < BANNER.minHeight) {
     throw new BannerError(`That image is ${width} × ${height} pixels, which is too small. Use ${BANNER.width} × ${BANNER.height}.`)
   }
+  return { sharp, options, width, height }
+}
+
+/**
+ * Validates an upload by decoding it, then re-encodes it to a fixed-size WebP.
+ * Re-encoding means nothing but pixels survives: no SVG scripts, no metadata.
+ */
+export async function processBanner(input: Buffer): Promise<Buffer> {
+  const { sharp, options, width, height } = await checkBannerImage(input)
   const ratio = width / height
-  if (!crop && (ratio < 3 || ratio > 5)) {
+  if (ratio < 3 || ratio > 5) {
     throw new BannerError(`That image is ${width} × ${height} pixels, which is the wrong shape. Use a wide image, ${BANNER.width} × ${BANNER.height}.`)
   }
 
