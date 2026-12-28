@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 import type { HomeSlide } from '@/lib/home-slides'
 
 const SLIDE_MS = 6000
+/** Drawn campus scenes in public/campus (1.svg to 5.svg), for slides without their own artwork. */
+const SCENES = 5
 
 /**
  * The first thing on the home page. Slides sit in a native scroll-snap row, so
@@ -81,7 +83,7 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
               inert={i !== index}
               className="flex w-full shrink-0 snap-center snap-always"
             >
-              <Slide s={s} first={i === 0} />
+              <Slide s={s} first={i === 0} scene={(i % SCENES) + 1} />
             </li>
           ))}
         </ul>
@@ -125,7 +127,7 @@ export function UniversityCarousel({ slides }: { slides: HomeSlide[] }) {
   )
 }
 
-function Slide({ s, first }: { s: HomeSlide; first: boolean }) {
+function Slide({ s, first, scene }: { s: HomeSlide; first: boolean; scene: number }) {
   const t = useTranslations('home.carousel')
   return (
     <article className="relative flex w-full flex-col bg-gradient-to-br from-primary-950 via-primary-800 to-primary-600 text-white">
@@ -135,24 +137,30 @@ function Slide({ s, first }: { s: HomeSlide; first: boolean }) {
           {t('sponsored')}
         </span>
       )}
-      {s.bannerUrl && (
-        // Already sized and compressed on upload, so it skips the image optimizer.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={s.bannerUrl} alt="" width={1600} height={400}
-          loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'}
-          className="aspect-[4/1] w-full object-cover"
-        />
+      {/* Partner artwork is sized and compressed on upload and the scenes are SVG,
+          so neither goes through the image optimizer. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={s.bannerUrl ?? `/campus/${scene}.svg`} alt="" width={1600} height={s.bannerUrl ? 400 : 520}
+        loading={first ? 'eager' : 'lazy'} fetchPriority={first ? 'high' : 'auto'}
+        className={cn(
+          'w-full object-cover',
+          s.bannerUrl ? 'aspect-[4/1]' : 'aspect-[5/2] object-right sm:absolute sm:inset-0 sm:aspect-auto sm:h-full',
+        )}
+      />
+      {/* From sm up the scene fills the slide, so the text side is darkened to stay readable. */}
+      {!s.bannerUrl && (
+        <div aria-hidden className="absolute inset-0 hidden bg-gradient-to-r from-primary-950 from-15% via-primary-950/85 via-[48%] to-transparent to-[78%] lg:via-primary-950/80 lg:via-[40%] lg:to-[62%] sm:block" />
       )}
       <div
         className={cn(
-          'flex flex-1 flex-col gap-4 p-5 sm:px-16',
+          'relative flex flex-1 flex-col gap-4 p-5 sm:px-16',
           s.bannerUrl ? 'sm:flex-row sm:items-center sm:py-5' : 'justify-center sm:min-h-[340px] sm:items-start sm:py-10 lg:min-h-[400px]',
         )}
       >
-        <UniversityMark name={s.name} size={s.bannerUrl ? 52 : 72} className="shadow-soft" />
-        <div className={cn('min-w-0', s.bannerUrl && 'sm:flex-1')}>
-          <h2 className={cn('text-balance font-display font-extrabold leading-tight', s.bannerUrl ? 'text-lg sm:text-xl' : 'text-2xl sm:text-4xl lg:text-5xl')}>
+        <UniversityMark name={s.name} size={52} className="shadow-soft" />
+        <div className={cn('min-w-0', s.bannerUrl ? 'sm:flex-1' : 'sm:max-w-[48%]')}>
+          <h2 className={cn('text-balance font-display font-extrabold leading-tight', s.bannerUrl ? 'text-lg sm:text-xl' : 'text-2xl sm:text-4xl lg:text-[2.75rem]')}>
             {s.name}
           </h2>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12.5px] font-semibold text-white/90">
